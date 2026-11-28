@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>E-PROF — Réussir à la maison</title>
+<meta name="description" content="E-PROF aide les parents à suivre leurs enfants à la maison et aide les élèves de la 6e à la Terminale à étudier. Un produit d'Impact Global Consulting.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: chaleureux et clair, pour des parents et des élèves, lu surtout sur téléphone
+   IDEA: une fiche d'information à afficher au tableau de l'école : ce qu'est E-PROF, le prix, comment s'abonner
+   PICTURE: une carte « cahier » avec l'écran du Prof en ligne et le tableau des prix
+   COLOUR and TYPE: bleu nuit #10223a, vert craie #1f8a5b pour l'action, jaune #f2b705 pour les prix ; Outfit + Inter
+   LAYOUT: bande bleue avec titre et bouton, puis trois blocs en colonne : ce qu'on y trouve, tarifs, s'abonner */
+:root{color-scheme:light dark;--bg:light-dark(#f7f8fb,#0b1524);--card:light-dark(#fff,#13213a);--ink:light-dark(#10223a,#e9eef6);--mut:light-dark(#55657d,#a3b2c8);--line:light-dark(#e1e6ee,#24354f);--blue:#10223a;--green:#1f8a5b;--gold:#f2b705}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Outfit,Inter,sans-serif;line-height:1.08;margin:0}
+.top{background:var(--blue);color:#fff;padding:clamp(28px,6vw,64px) max(5vw,18px)}
+.wrap{max-width:1080px;margin:auto}
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:32px;align-items:center}
+.brand{font:800 18px Outfit;letter-spacing:.02em;color:var(--gold)}
+.top h1{font-size:clamp(34px,6vw,54px);margin:10px 0 14px;text-wrap:balance}
+.top p{color:#cfd9e8;font-size:17px;max-width:34em;margin:0 0 22px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:12px 22px;border-radius:12px;font:600 16px Inter;text-decoration:none;border:0}
+.btn.go{background:var(--green);color:#fff}.btn.ghost{background:transparent;color:#fff;border:1px solid #5a7092}
+.btns{display:flex;gap:10px;flex-wrap:wrap}
+.note{font-size:13px;color:#9fb0c8;margin-top:12px}
+.slate{background:#163a2b;border:10px solid #8a5a2b;border-radius:14px;padding:22px;color:#eef7f1;box-shadow:0 18px 40px rgba(0,0,0,.35)}
+.slate b{font:700 15px Outfit;color:var(--gold);display:block;margin-bottom:8px}
+.bub{background:rgba(255,255,255,.1);border-radius:12px;padding:10px 12px;margin:8px 0;font-size:15px}
+.bub.me{background:rgba(242,183,5,.18);margin-left:22%}
+main{padding:clamp(24px,4vw,48px) max(5vw,18px)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px}
+.card h2{font-size:24px;margin-bottom:12px}
+ul{padding-left:20px;margin:0}li{margin:6px 0}
+.price{display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-bottom:1px dashed var(--line);padding:12px 0}
+.price:last-of-type{border:0}
+.price span{font-weight:600}.price b{font:800 26px Outfit;white-space:nowrap}
+.price small{font-size:14px;color:var(--mut);font-weight:500}
+ol{padding-left:22px;margin:0}ol li{margin:10px 0}
+.num{font:700 18px Outfit;white-space:nowrap}
+.warn{background:light-dark(#fff6d6,#3a2f0a);border-radius:12px;padding:12px 14px;font-size:15px;margin-top:14px}
+footer{padding:28px max(5vw,18px) 40px;color:var(--mut);font-size:13px;text-align:center}
+@media(max-width:720px){.hero{grid-template-columns:1fr}.bub.me{margin-left:12%}}
+</style></head>
+<body>
+<header class="top"><div class="wrap hero">
+  <div><div class="brand">E-PROF</div>
+    <h1>Votre enfant réussit, même à la maison.</h1>
+    <p>E-PROF aide les parents à suivre leurs enfants et aide les élèves de la 6<sup>e</sup> à la Terminale à étudier chaque jour, avec un Prof en ligne disponible à toute heure.</p>
+    <div class="btns"><a class="btn go" href="https://e-prof-oc3k.onrender.com">Ouvrir E-PROF</a><a class="btn ghost" href="https://wa.me/2250748833952?text=Bonjour%2C%20je%20souhaite%20m%27abonner%20%C3%A0%20E-PROF.">Écrire sur WhatsApp</a></div>
+    <p class="note">Au premier lancement, l'application peut mettre jusqu'à une minute à s'ouvrir : patientez, puis elle répond normalement.</p></div>
+  <div class="slate" aria-label="Exemple d’échange avec le Prof en ligne"><b>Prof en ligne — exemple</b>
+    <div class="bub me">Je n'ai pas compris le théorème de Pythagore.</div>
+    <div class="bub">Prenons un triangle rectangle. Le carré de l'hypoténuse est égal à la somme des carrés des deux autres côtés. Essayons ensemble avec 3 cm et 4 cm…</div>
+    <div class="bub me">Donc l'hypoténuse fait 5 cm !</div>
+    <div class="bub">Exact. Voici un exercice pour vérifier.</div></div>
+</div></header>
+<main><div class="wrap">
+  <div class="grid">
+    <section class="card"><h2>Ce que vous y trouvez</h2><ul>
+      <li><b>Pour l'élève</b> : un Prof en ligne qui explique les leçons et propose des exercices.</li>
+      <li><b>Des ressources rangées par classe</b>, de la 6<sup>e</sup> à la Terminale, selon les programmes.</li>
+      <li><b>Pour les parents</b> : suivre le travail de leur enfant à la maison.</li>
+      <li>Sur téléphone, tablette ou ordinateur.</li></ul></section>
+    <section class="card"><h2>Tarifs</h2>
+      <div class="price"><span>De la 6<sup>e</sup> à la 1<sup>re</sup></span><b>10 000 F CFA <small>/ mois</small></b></div>
+      <div class="price"><span>Terminale</span><b>15 000 F CFA <small>/ mois</small></b></div>
+      <p class="note" style="color:var(--mut)">Paiement par Wave.</p></section>
+    <section class="card"><h2>S'abonner en 3 étapes</h2><ol>
+      <li>Payez l'abonnement par <b>Wave</b> au <span class="num">+225 05 00 48 97 29</span>.</li>
+      <li>Envoyez la preuve de paiement, le nom de l'élève et sa classe sur WhatsApp au <span class="num">+225 07 48 83 39 52</span>.</li>
+      <li>Recevez l'accès de l'élève et ouvrez E-PROF.</li></ol>
+      <div class="warn">Pour votre sécurité, payez <b>uniquement</b> au numéro Wave officiel ci-dessus, jamais à une personne en particulier.</div></section>
+  </div>
+  <section class="card" style="margin-top:18px"><h2>Contact</h2>
+    <p>Téléphone et WhatsApp : <span class="num">+225 07 48 83 39 52</span><br>E-mail : impactglobalconsulting11@gmail.com</p>
+    <div class="btns"><a class="btn go" href="https://wa.me/2250748833952">WhatsApp</a></div></section>
+</div></main>
+<footer>E-PROF est un produit d'IMPACT GLOBAL CONSULTING, SARL au capital de 1 000 000 F CFA • RCCM CI-ABJ-03-2026-B12-07790 • IDU CI-2026-0080678 D • Cocody Angré, Abidjan</footer>
+</body>
+</html>
