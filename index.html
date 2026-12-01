@@ -1937,8 +1937,9 @@ function bonjour(c){ return c && c.nom ? `Bonjour ${c.nom}` : 'Bonjour'; }
 function dernierPaiement(id){
   let best = null;
   const voir = (date, heure, montant) => { if (montant > 0 && (!best || date > best.date || (date === best.date && (heure||'') > (best.heure||'')))) best = {date, heure, montant}; };
-  DATA.reglements.forEach(r => { if (r.idClient === id) voir(r.date, r.heure, num(r.montant)); });
-  DATA.ventes.forEach(v => { if (v.idClient === id) voir(v.date, v.heure, enc(v)); });
+  const c = clientById(id), nm = c ? norm(c.nom) : null, lui = o => o.idClient ? o.idClient === id : (nm && norm(o.client) === nm);
+  DATA.reglements.forEach(r => { if (lui(r)) voir(r.date, r.heure, num(r.montant)); });
+  DATA.ventes.forEach(v => { if (lui(v)) voir(v.date, v.heure, enc(v)); });
   return best;
 }
 function soldeTxt(cr){ return cr > 0 ? `Solde restant à régler sur votre compte : ${FC(cr)}.` : cr < 0 ? `Votre compte présente une avance de ${FC(-cr)} en votre faveur.` : `Votre compte client est soldé.`; }
