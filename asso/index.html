@@ -83,6 +83,9 @@ pre.rap{white-space:pre-wrap;background:var(--bg);border-radius:10px;padding:14p
 <div id="app"><div class="wrap" style="padding-top:40px">Chargement d'ASSOMOAYE…</div></div>
 <div id="layer"></div>
 <div class="toast" id="toast"></div>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
 <script>/*! QR Code Generator for JavaScript v1.4.4 — Copyright (c) 2009 Kazuhiko Arase — MIT License — http://www.d-project.com/ */
 var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],f={},c=function(t,r){o=function(t){for(var r=new Array(t),e=0;e<t;e+=1){r[e]=new Array(t);for(var n=0;n<t;n+=1)r[e][n]=null}return r}(i=4*e+17),l(0,0),l(i-7,0),l(0,i-7),s(),h(),d(t,r),e>=7&&v(t),null==a&&(a=p(e,n,u)),w(a,r)},l=function(t,r){for(var e=-1;e<=7;e+=1)if(!(t+e<=-1||i<=t+e))for(var n=-1;n<=7;n+=1)r+n<=-1||i<=r+n||(o[t+e][r+n]=0<=e&&e<=6&&(0==n||6==n)||0<=n&&n<=6&&(0==e||6==e)||2<=e&&e<=4&&2<=n&&n<=4)},h=function(){for(var t=8;t<i-8;t+=1)null==o[t][6]&&(o[t][6]=t%2==0);for(var r=8;r<i-8;r+=1)null==o[6][r]&&(o[6][r]=r%2==0)},s=function(){for(var t=B.getPatternPosition(e),r=0;r<t.length;r+=1)for(var n=0;n<t.length;n+=1){var i=t[r],a=t[n];if(null==o[i][a])for(var u=-2;u<=2;u+=1)for(var f=-2;f<=2;f+=1)o[i+u][a+f]=-2==u||2==u||-2==f||2==f||0==u&&0==f}},v=function(t){for(var r=B.getBCHTypeNumber(e),n=0;n<18;n+=1){var a=!t&&1==(r>>n&1);o[Math.floor(n/3)][n%3+i-8-3]=a}for(n=0;n<18;n+=1){a=!t&&1==(r>>n&1);o[n%3+i-8-3][Math.floor(n/3)]=a}},d=function(t,r){for(var e=n<<3|r,a=B.getBCHTypeInfo(e),u=0;u<15;u+=1){var f=!t&&1==(a>>u&1);u<6?o[u][8]=f:u<8?o[u+1][8]=f:o[i-15+u][8]=f}for(u=0;u<15;u+=1){f=!t&&1==(a>>u&1);u<8?o[8][i-u-1]=f:u<9?o[8][15-u-1+1]=f:o[8][15-u-1]=f}o[i-8][8]=!t},w=function(t,r){for(var e=-1,n=i-1,a=7,u=0,f=B.getMaskFunction(r),c=i-1;c>0;c-=2)for(6==c&&(c-=1);;){for(var g=0;g<2;g+=1)if(null==o[n][c-g]){var l=!1;u<t.length&&(l=1==(t[u]>>>a&1)),f(n,c-g)&&(l=!l),o[n][c-g]=l,-1==(a-=1)&&(u+=1,a=7)}if((n+=e)<0||i<=n){n-=e,e=-e;break}}},p=function(t,r,e){for(var n=A.getRSBlocks(t,r),o=b(),i=0;i<e.length;i+=1){var a=e[i];o.put(a.getMode(),4),o.put(a.getLength(),B.getLengthInBits(a.getMode(),t)),a.write(o)}var u=0;for(i=0;i<n.length;i+=1)u+=n[i].dataCount;if(o.getLengthInBits()>8*u)throw"code length overflow. ("+o.getLengthInBits()+">"+8*u+")";for(o.getLengthInBits()+4<=8*u&&o.put(0,4);o.getLengthInBits()%8!=0;)o.putBit(!1);for(;!(o.getLengthInBits()>=8*u||(o.put(236,8),o.getLengthInBits()>=8*u));)o.put(17,8);return function(t,r){for(var e=0,n=0,o=0,i=new Array(r.length),a=new Array(r.length),u=0;u<r.length;u+=1){var f=r[u].dataCount,c=r[u].totalCount-f;n=Math.max(n,f),o=Math.max(o,c),i[u]=new Array(f);for(var g=0;g<i[u].length;g+=1)i[u][g]=255&t.getBuffer()[g+e];e+=f;var l=B.getErrorCorrectPolynomial(c),h=k(i[u],l.getLength()-1).mod(l);for(a[u]=new Array(l.getLength()-1),g=0;g<a[u].length;g+=1){var s=g+h.getLength()-a[u].length;a[u][g]=s>=0?h.getAt(s):0}}var v=0;for(g=0;g<r.length;g+=1)v+=r[g].totalCount;var d=new Array(v),w=0;for(g=0;g<n;g+=1)for(u=0;u<r.length;u+=1)g<i[u].length&&(d[w]=i[u][g],w+=1);for(g=0;g<o;g+=1)for(u=0;u<r.length;u+=1)g<a[u].length&&(d[w]=a[u][g],w+=1);return d}(o,n)};f.addData=function(t,r){var e=null;switch(r=r||"Byte"){case"Numeric":e=M(t);break;case"Alphanumeric":e=x(t);break;case"Byte":e=m(t);break;case"Kanji":e=L(t);break;default:throw"mode:"+r}u.push(e),a=null},f.isDark=function(t,r){if(t<0||i<=t||r<0||i<=r)throw t+","+r;return o[t][r]},f.getModuleCount=function(){return i},f.make=function(){if(e<1){for(var t=1;t<40;t++){for(var r=A.getRSBlocks(t,n),o=b(),i=0;i<u.length;i++){var a=u[i];o.put(a.getMode(),4),o.put(a.getLength(),B.getLengthInBits(a.getMode(),t)),a.write(o)}var g=0;for(i=0;i<r.length;i++)g+=r[i].dataCount;if(o.getLengthInBits()<=8*g)break}e=t}c(!1,function(){for(var t=0,r=0,e=0;e<8;e+=1){c(!0,e);var n=B.getLostPoint(f);(0==e||t>n)&&(t=n,r=e)}return r}())},f.createTableTag=function(t,r){t=t||2;var e="";e+='<table style="',e+=" border-width: 0px; border-style: none;",e+=" border-collapse: collapse;",e+=" padding: 0px; margin: "+(r=void 0===r?4*t:r)+"px;",e+='">',e+="<tbody>";for(var n=0;n<f.getModuleCount();n+=1){e+="<tr>";for(var o=0;o<f.getModuleCount();o+=1)e+='<td style="',e+=" border-width: 0px; border-style: none;",e+=" border-collapse: collapse;",e+=" padding: 0px; margin: 0px;",e+=" width: "+t+"px;",e+=" height: "+t+"px;",e+=" background-color: ",e+=f.isDark(n,o)?"#000000":"#ffffff",e+=";",e+='"/>';e+="</tr>"}return e+="</tbody>",e+="</table>"},f.createSvgTag=function(t,r,e,n){var o={};"object"==typeof arguments[0]&&(t=(o=arguments[0]).cellSize,r=o.margin,e=o.alt,n=o.title),t=t||2,r=void 0===r?4*t:r,(e="string"==typeof e?{text:e}:e||{}).text=e.text||null,e.id=e.text?e.id||"qrcode-description":null,(n="string"==typeof n?{text:n}:n||{}).text=n.text||null,n.id=n.text?n.id||"qrcode-title":null;var i,a,u,c,g=f.getModuleCount()*t+2*r,l="";for(c="l"+t+",0 0,"+t+" -"+t+",0 0,-"+t+"z ",l+='<svg version="1.1" xmlns="http://www.w3.org/2000/svg"',l+=o.scalable?"":' width="'+g+'px" height="'+g+'px"',l+=' viewBox="0 0 '+g+" "+g+'" ',l+=' preserveAspectRatio="xMinYMin meet"',l+=n.text||e.text?' role="img" aria-labelledby="'+y([n.id,e.id].join(" ").trim())+'"':"",l+=">",l+=n.text?'<title id="'+y(n.id)+'">'+y(n.text)+"</title>":"",l+=e.text?'<description id="'+y(e.id)+'">'+y(e.text)+"</description>":"",l+='<rect width="100%" height="100%" fill="white" cx="0" cy="0"/>',l+='<path d="',a=0;a<f.getModuleCount();a+=1)for(u=a*t+r,i=0;i<f.getModuleCount();i+=1)f.isDark(a,i)&&(l+="M"+(i*t+r)+","+u+c);return l+='" stroke="transparent" fill="black"/>',l+="</svg>"},f.createDataURL=function(t,r){t=t||2,r=void 0===r?4*t:r;var e=f.getModuleCount()*t+2*r,n=r,o=e-r;return I(e,e,function(r,e){if(n<=r&&r<o&&n<=e&&e<o){var i=Math.floor((r-n)/t),a=Math.floor((e-n)/t);return f.isDark(a,i)?0:1}return 1})},f.createImgTag=function(t,r,e){t=t||2,r=void 0===r?4*t:r;var n=f.getModuleCount()*t+2*r,o="";return o+="<img",o+=' src="',o+=f.createDataURL(t,r),o+='"',o+=' width="',o+=n,o+='"',o+=' height="',o+=n,o+='"',e&&(o+=' alt="',o+=y(e),o+='"'),o+="/>"};var y=function(t){for(var r="",e=0;e<t.length;e+=1){var n=t.charAt(e);switch(n){case"<":r+="&lt;";break;case">":r+="&gt;";break;case"&":r+="&amp;";break;case'"':r+="&quot;";break;default:r+=n}}return r};return f.createASCII=function(t,r){if((t=t||1)<2)return function(t){t=void 0===t?2:t;var r,e,n,o,i,a=1*f.getModuleCount()+2*t,u=t,c=a-t,g={"██":"█","█ ":"▀"," █":"▄","  ":" "},l={"██":"▀","█ ":"▀"," █":" ","  ":" "},h="";for(r=0;r<a;r+=2){for(n=Math.floor((r-u)/1),o=Math.floor((r+1-u)/1),e=0;e<a;e+=1)i="█",u<=e&&e<c&&u<=r&&r<c&&f.isDark(n,Math.floor((e-u)/1))&&(i=" "),u<=e&&e<c&&u<=r+1&&r+1<c&&f.isDark(o,Math.floor((e-u)/1))?i+=" ":i+="█",h+=t<1&&r+1>=c?l[i]:g[i];h+="\n"}return a%2&&t>0?h.substring(0,h.length-a-1)+Array(a+1).join("▀"):h.substring(0,h.length-1)}(r);t-=1,r=void 0===r?2*t:r;var e,n,o,i,a=f.getModuleCount()*t+2*r,u=r,c=a-r,g=Array(t+1).join("██"),l=Array(t+1).join("  "),h="",s="";for(e=0;e<a;e+=1){for(o=Math.floor((e-u)/t),s="",n=0;n<a;n+=1)i=1,u<=n&&n<c&&u<=e&&e<c&&f.isDark(o,Math.floor((n-u)/t))&&(i=0),s+=i?g:l;for(o=0;o<t;o+=1)h+=s+"\n"}return h.substring(0,h.length-1)},f.renderTo2dContext=function(t,r){r=r||2;for(var e=f.getModuleCount(),n=0;n<e;n++)for(var o=0;o<e;o++)t.fillStyle=f.isDark(n,o)?"black":"white",t.fillRect(n*r,o*r,r,r)},f};t.stringToBytes=(t.stringToBytesFuncs={default:function(t){for(var r=[],e=0;e<t.length;e+=1){var n=t.charCodeAt(e);r.push(255&n)}return r}}).default,t.createStringToBytes=function(t,r){var e=function(){for(var e=S(t),n=function(){var t=e.read();if(-1==t)throw"eof";return t},o=0,i={};;){var a=e.read();if(-1==a)break;var u=n(),f=n()<<8|n();i[String.fromCharCode(a<<8|u)]=f,o+=1}if(o!=r)throw o+" != "+r;return i}(),n="?".charCodeAt(0);return function(t){for(var r=[],o=0;o<t.length;o+=1){var i=t.charCodeAt(o);if(i<128)r.push(i);else{var a=e[t.charAt(o)];"number"==typeof a?(255&a)==a?r.push(a):(r.push(a>>>8),r.push(255&a)):r.push(n)}}return r}};var r,e,n,o,i,a=1,u=2,f=4,c=8,g={L:1,M:0,Q:3,H:2},l=0,h=1,s=2,v=3,d=4,w=5,p=6,y=7,B=(r=[[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50],[6,30,54],[6,32,58],[6,34,62],[6,26,46,66],[6,26,48,70],[6,26,50,74],[6,30,54,78],[6,30,56,82],[6,30,58,86],[6,34,62,90],[6,28,50,72,94],[6,26,50,74,98],[6,30,54,78,102],[6,28,54,80,106],[6,32,58,84,110],[6,30,58,86,114],[6,34,62,90,118],[6,26,50,74,98,122],[6,30,54,78,102,126],[6,26,52,78,104,130],[6,30,56,82,108,134],[6,34,60,86,112,138],[6,30,58,86,114,142],[6,34,62,90,118,146],[6,30,54,78,102,126,150],[6,24,50,76,102,128,154],[6,28,54,80,106,132,158],[6,32,58,84,110,136,162],[6,26,54,82,110,138,166],[6,30,58,86,114,142,170]],e=1335,n=7973,i=function(t){for(var r=0;0!=t;)r+=1,t>>>=1;return r},(o={}).getBCHTypeInfo=function(t){for(var r=t<<10;i(r)-i(e)>=0;)r^=e<<i(r)-i(e);return 21522^(t<<10|r)},o.getBCHTypeNumber=function(t){for(var r=t<<12;i(r)-i(n)>=0;)r^=n<<i(r)-i(n);return t<<12|r},o.getPatternPosition=function(t){return r[t-1]},o.getMaskFunction=function(t){switch(t){case l:return function(t,r){return(t+r)%2==0};case h:return function(t,r){return t%2==0};case s:return function(t,r){return r%3==0};case v:return function(t,r){return(t+r)%3==0};case d:return function(t,r){return(Math.floor(t/2)+Math.floor(r/3))%2==0};case w:return function(t,r){return t*r%2+t*r%3==0};case p:return function(t,r){return(t*r%2+t*r%3)%2==0};case y:return function(t,r){return(t*r%3+(t+r)%2)%2==0};default:throw"bad maskPattern:"+t}},o.getErrorCorrectPolynomial=function(t){for(var r=k([1],0),e=0;e<t;e+=1)r=r.multiply(k([1,C.gexp(e)],0));return r},o.getLengthInBits=function(t,r){if(1<=r&&r<10)switch(t){case a:return 10;case u:return 9;case f:case c:return 8;default:throw"mode:"+t}else if(r<27)switch(t){case a:return 12;case u:return 11;case f:return 16;case c:return 10;default:throw"mode:"+t}else{if(!(r<41))throw"type:"+r;switch(t){case a:return 14;case u:return 13;case f:return 16;case c:return 12;default:throw"mode:"+t}}},o.getLostPoint=function(t){for(var r=t.getModuleCount(),e=0,n=0;n<r;n+=1)for(var o=0;o<r;o+=1){for(var i=0,a=t.isDark(n,o),u=-1;u<=1;u+=1)if(!(n+u<0||r<=n+u))for(var f=-1;f<=1;f+=1)o+f<0||r<=o+f||0==u&&0==f||a==t.isDark(n+u,o+f)&&(i+=1);i>5&&(e+=3+i-5)}for(n=0;n<r-1;n+=1)for(o=0;o<r-1;o+=1){var c=0;t.isDark(n,o)&&(c+=1),t.isDark(n+1,o)&&(c+=1),t.isDark(n,o+1)&&(c+=1),t.isDark(n+1,o+1)&&(c+=1),0!=c&&4!=c||(e+=3)}for(n=0;n<r;n+=1)for(o=0;o<r-6;o+=1)t.isDark(n,o)&&!t.isDark(n,o+1)&&t.isDark(n,o+2)&&t.isDark(n,o+3)&&t.isDark(n,o+4)&&!t.isDark(n,o+5)&&t.isDark(n,o+6)&&(e+=40);for(o=0;o<r;o+=1)for(n=0;n<r-6;n+=1)t.isDark(n,o)&&!t.isDark(n+1,o)&&t.isDark(n+2,o)&&t.isDark(n+3,o)&&t.isDark(n+4,o)&&!t.isDark(n+5,o)&&t.isDark(n+6,o)&&(e+=40);var g=0;for(o=0;o<r;o+=1)for(n=0;n<r;n+=1)t.isDark(n,o)&&(g+=1);return e+=Math.abs(100*g/r/r-50)/5*10},o),C=function(){for(var t=new Array(256),r=new Array(256),e=0;e<8;e+=1)t[e]=1<<e;for(e=8;e<256;e+=1)t[e]=t[e-4]^t[e-5]^t[e-6]^t[e-8];for(e=0;e<255;e+=1)r[t[e]]=e;var n={glog:function(t){if(t<1)throw"glog("+t+")";return r[t]},gexp:function(r){for(;r<0;)r+=255;for(;r>=256;)r-=255;return t[r]}};return n}();function k(t,r){if(void 0===t.length)throw t.length+"/"+r;var e=function(){for(var e=0;e<t.length&&0==t[e];)e+=1;for(var n=new Array(t.length-e+r),o=0;o<t.length-e;o+=1)n[o]=t[o+e];return n}(),n={getAt:function(t){return e[t]},getLength:function(){return e.length},multiply:function(t){for(var r=new Array(n.getLength()+t.getLength()-1),e=0;e<n.getLength();e+=1)for(var o=0;o<t.getLength();o+=1)r[e+o]^=C.gexp(C.glog(n.getAt(e))+C.glog(t.getAt(o)));return k(r,0)},mod:function(t){if(n.getLength()-t.getLength()<0)return n;for(var r=C.glog(n.getAt(0))-C.glog(t.getAt(0)),e=new Array(n.getLength()),o=0;o<n.getLength();o+=1)e[o]=n.getAt(o);for(o=0;o<t.getLength();o+=1)e[o]^=C.gexp(C.glog(t.getAt(o))+r);return k(e,0).mod(t)}};return n}var A=function(){var t=[[1,26,19],[1,26,16],[1,26,13],[1,26,9],[1,44,34],[1,44,28],[1,44,22],[1,44,16],[1,70,55],[1,70,44],[2,35,17],[2,35,13],[1,100,80],[2,50,32],[2,50,24],[4,25,9],[1,134,108],[2,67,43],[2,33,15,2,34,16],[2,33,11,2,34,12],[2,86,68],[4,43,27],[4,43,19],[4,43,15],[2,98,78],[4,49,31],[2,32,14,4,33,15],[4,39,13,1,40,14],[2,121,97],[2,60,38,2,61,39],[4,40,18,2,41,19],[4,40,14,2,41,15],[2,146,116],[3,58,36,2,59,37],[4,36,16,4,37,17],[4,36,12,4,37,13],[2,86,68,2,87,69],[4,69,43,1,70,44],[6,43,19,2,44,20],[6,43,15,2,44,16],[4,101,81],[1,80,50,4,81,51],[4,50,22,4,51,23],[3,36,12,8,37,13],[2,116,92,2,117,93],[6,58,36,2,59,37],[4,46,20,6,47,21],[7,42,14,4,43,15],[4,133,107],[8,59,37,1,60,38],[8,44,20,4,45,21],[12,33,11,4,34,12],[3,145,115,1,146,116],[4,64,40,5,65,41],[11,36,16,5,37,17],[11,36,12,5,37,13],[5,109,87,1,110,88],[5,65,41,5,66,42],[5,54,24,7,55,25],[11,36,12,7,37,13],[5,122,98,1,123,99],[7,73,45,3,74,46],[15,43,19,2,44,20],[3,45,15,13,46,16],[1,135,107,5,136,108],[10,74,46,1,75,47],[1,50,22,15,51,23],[2,42,14,17,43,15],[5,150,120,1,151,121],[9,69,43,4,70,44],[17,50,22,1,51,23],[2,42,14,19,43,15],[3,141,113,4,142,114],[3,70,44,11,71,45],[17,47,21,4,48,22],[9,39,13,16,40,14],[3,135,107,5,136,108],[3,67,41,13,68,42],[15,54,24,5,55,25],[15,43,15,10,44,16],[4,144,116,4,145,117],[17,68,42],[17,50,22,6,51,23],[19,46,16,6,47,17],[2,139,111,7,140,112],[17,74,46],[7,54,24,16,55,25],[34,37,13],[4,151,121,5,152,122],[4,75,47,14,76,48],[11,54,24,14,55,25],[16,45,15,14,46,16],[6,147,117,4,148,118],[6,73,45,14,74,46],[11,54,24,16,55,25],[30,46,16,2,47,17],[8,132,106,4,133,107],[8,75,47,13,76,48],[7,54,24,22,55,25],[22,45,15,13,46,16],[10,142,114,2,143,115],[19,74,46,4,75,47],[28,50,22,6,51,23],[33,46,16,4,47,17],[8,152,122,4,153,123],[22,73,45,3,74,46],[8,53,23,26,54,24],[12,45,15,28,46,16],[3,147,117,10,148,118],[3,73,45,23,74,46],[4,54,24,31,55,25],[11,45,15,31,46,16],[7,146,116,7,147,117],[21,73,45,7,74,46],[1,53,23,37,54,24],[19,45,15,26,46,16],[5,145,115,10,146,116],[19,75,47,10,76,48],[15,54,24,25,55,25],[23,45,15,25,46,16],[13,145,115,3,146,116],[2,74,46,29,75,47],[42,54,24,1,55,25],[23,45,15,28,46,16],[17,145,115],[10,74,46,23,75,47],[10,54,24,35,55,25],[19,45,15,35,46,16],[17,145,115,1,146,116],[14,74,46,21,75,47],[29,54,24,19,55,25],[11,45,15,46,46,16],[13,145,115,6,146,116],[14,74,46,23,75,47],[44,54,24,7,55,25],[59,46,16,1,47,17],[12,151,121,7,152,122],[12,75,47,26,76,48],[39,54,24,14,55,25],[22,45,15,41,46,16],[6,151,121,14,152,122],[6,75,47,34,76,48],[46,54,24,10,55,25],[2,45,15,64,46,16],[17,152,122,4,153,123],[29,74,46,14,75,47],[49,54,24,10,55,25],[24,45,15,46,46,16],[4,152,122,18,153,123],[13,74,46,32,75,47],[48,54,24,14,55,25],[42,45,15,32,46,16],[20,147,117,4,148,118],[40,75,47,7,76,48],[43,54,24,22,55,25],[10,45,15,67,46,16],[19,148,118,6,149,119],[18,75,47,31,76,48],[34,54,24,34,55,25],[20,45,15,61,46,16]],r=function(t,r){var e={};return e.totalCount=t,e.dataCount=r,e},e={};return e.getRSBlocks=function(e,n){var o=function(r,e){switch(e){case g.L:return t[4*(r-1)+0];case g.M:return t[4*(r-1)+1];case g.Q:return t[4*(r-1)+2];case g.H:return t[4*(r-1)+3];default:return}}(e,n);if(void 0===o)throw"bad rs block @ typeNumber:"+e+"/errorCorrectionLevel:"+n;for(var i=o.length/3,a=[],u=0;u<i;u+=1)for(var f=o[3*u+0],c=o[3*u+1],l=o[3*u+2],h=0;h<f;h+=1)a.push(r(c,l));return a},e}(),b=function(){var t=[],r=0,e={getBuffer:function(){return t},getAt:function(r){var e=Math.floor(r/8);return 1==(t[e]>>>7-r%8&1)},put:function(t,r){for(var n=0;n<r;n+=1)e.putBit(1==(t>>>r-n-1&1))},getLengthInBits:function(){return r},putBit:function(e){var n=Math.floor(r/8);t.length<=n&&t.push(0),e&&(t[n]|=128>>>r%8),r+=1}};return e},M=function(t){var r=a,e=t,n={getMode:function(){return r},getLength:function(t){return e.length},write:function(t){for(var r=e,n=0;n+2<r.length;)t.put(o(r.substring(n,n+3)),10),n+=3;n<r.length&&(r.length-n==1?t.put(o(r.substring(n,n+1)),4):r.length-n==2&&t.put(o(r.substring(n,n+2)),7))}},o=function(t){for(var r=0,e=0;e<t.length;e+=1)r=10*r+i(t.charAt(e));return r},i=function(t){if("0"<=t&&t<="9")return t.charCodeAt(0)-"0".charCodeAt(0);throw"illegal char :"+t};return n},x=function(t){var r=u,e=t,n={getMode:function(){return r},getLength:function(t){return e.length},write:function(t){for(var r=e,n=0;n+1<r.length;)t.put(45*o(r.charAt(n))+o(r.charAt(n+1)),11),n+=2;n<r.length&&t.put(o(r.charAt(n)),6)}},o=function(t){if("0"<=t&&t<="9")return t.charCodeAt(0)-"0".charCodeAt(0);if("A"<=t&&t<="Z")return t.charCodeAt(0)-"A".charCodeAt(0)+10;switch(t){case" ":return 36;case"$":return 37;case"%":return 38;case"*":return 39;case"+":return 40;case"-":return 41;case".":return 42;case"/":return 43;case":":return 44;default:throw"illegal char :"+t}};return n},m=function(r){var e=f,n=t.stringToBytes(r),o={getMode:function(){return e},getLength:function(t){return n.length},write:function(t){for(var r=0;r<n.length;r+=1)t.put(n[r],8)}};return o},L=function(r){var e=c,n=t.stringToBytesFuncs.SJIS;if(!n)throw"sjis not supported.";!function(){var t=n("友");if(2!=t.length||38726!=(t[0]<<8|t[1]))throw"sjis not supported."}();var o=n(r),i={getMode:function(){return e},getLength:function(t){return~~(o.length/2)},write:function(t){for(var r=o,e=0;e+1<r.length;){var n=(255&r[e])<<8|255&r[e+1];if(33088<=n&&n<=40956)n-=33088;else{if(!(57408<=n&&n<=60351))throw"illegal char at "+(e+1)+"/"+n;n-=49472}n=192*(n>>>8&255)+(255&n),t.put(n,13),e+=2}if(e<r.length)throw"illegal char at "+(e+1)}};return i},D=function(){var t=[],r={writeByte:function(r){t.push(255&r)},writeShort:function(t){r.writeByte(t),r.writeByte(t>>>8)},writeBytes:function(t,e,n){e=e||0,n=n||t.length;for(var o=0;o<n;o+=1)r.writeByte(t[o+e])},writeString:function(t){for(var e=0;e<t.length;e+=1)r.writeByte(t.charCodeAt(e))},toByteArray:function(){return t},toString:function(){var r="";r+="[";for(var e=0;e<t.length;e+=1)e>0&&(r+=","),r+=t[e];return r+="]"}};return r},S=function(t){var r=t,e=0,n=0,o=0,i={read:function(){for(;o<8;){if(e>=r.length){if(0==o)return-1;throw"unexpected end of file./"+o}var t=r.charAt(e);if(e+=1,"="==t)return o=0,-1;t.match(/^\s$/)||(n=n<<6|a(t.charCodeAt(0)),o+=6)}var i=n>>>o-8&255;return o-=8,i}},a=function(t){if(65<=t&&t<=90)return t-65;if(97<=t&&t<=122)return t-97+26;if(48<=t&&t<=57)return t-48+52;if(43==t)return 62;if(47==t)return 63;throw"c:"+t};return i},I=function(t,r,e){for(var n=function(t,r){var e=t,n=r,o=new Array(t*r),i={setPixel:function(t,r,n){o[r*e+t]=n},write:function(t){t.writeString("GIF87a"),t.writeShort(e),t.writeShort(n),t.writeByte(128),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(255),t.writeByte(255),t.writeByte(255),t.writeString(","),t.writeShort(0),t.writeShort(0),t.writeShort(e),t.writeShort(n),t.writeByte(0);var r=a(2);t.writeByte(2);for(var o=0;r.length-o>255;)t.writeByte(255),t.writeBytes(r,o,255),o+=255;t.writeByte(r.length-o),t.writeBytes(r,o,r.length-o),t.writeByte(0),t.writeString(";")}},a=function(t){for(var r=1<<t,e=1+(1<<t),n=t+1,i=u(),a=0;a<r;a+=1)i.add(String.fromCharCode(a));i.add(String.fromCharCode(r)),i.add(String.fromCharCode(e));var f,c,g,l=D(),h=(f=l,c=0,g=0,{write:function(t,r){if(t>>>r!=0)throw"length over";for(;c+r>=8;)f.writeByte(255&(t<<c|g)),r-=8-c,t>>>=8-c,g=0,c=0;g|=t<<c,c+=r},flush:function(){c>0&&f.writeByte(g)}});h.write(r,n);var s=0,v=String.fromCharCode(o[s]);for(s+=1;s<o.length;){var d=String.fromCharCode(o[s]);s+=1,i.contains(v+d)?v+=d:(h.write(i.indexOf(v),n),i.size()<4095&&(i.size()==1<<n&&(n+=1),i.add(v+d)),v=d)}return h.write(i.indexOf(v),n),h.write(e,n),h.flush(),l.toByteArray()},u=function(){var t={},r=0,e={add:function(n){if(e.contains(n))throw"dup key:"+n;t[n]=r,r+=1},size:function(){return r},indexOf:function(r){return t[r]},contains:function(r){return void 0!==t[r]}};return e};return i}(t,r),o=0;o<r;o+=1)for(var i=0;i<t;i+=1)n.setPixel(i,o,e(i,o));var a=D();n.write(a);for(var u=function(){var t=0,r=0,e=0,n="",o={},i=function(t){n+=String.fromCharCode(a(63&t))},a=function(t){if(t<0);else{if(t<26)return 65+t;if(t<52)return t-26+97;if(t<62)return t-52+48;if(62==t)return 43;if(63==t)return 47}throw"n:"+t};return o.writeByte=function(n){for(t=t<<8|255&n,r+=8,e+=1;r>=6;)i(t>>>r-6),r-=6},o.flush=function(){if(r>0&&(i(t<<6-r),t=0,r=0),e%3!=0)for(var o=3-e%3,a=0;a<o;a+=1)n+="="},o.toString=function(){return n},o}(),f=a.toByteArray(),c=0;c<f.length;c+=1)u.writeByte(f[c]);return u.flush(),"data:image/gif;base64,"+u};return t}();qrcode.stringToBytesFuncs["UTF-8"]=function(t){return function(t){for(var r=[],e=0;e<t.length;e++){var n=t.charCodeAt(e);n<128?r.push(n):n<2048?r.push(192|n>>6,128|63&n):n<55296||n>=57344?r.push(224|n>>12,128|n>>6&63,128|63&n):(e++,n=65536+((1023&n)<<10|1023&t.charCodeAt(e)),r.push(240|n>>18,128|n>>12&63,128|n>>6&63,128|63&n))}return r}(t)},function(t){"function"==typeof define&&define.amd?define([],t):"object"==typeof exports&&(module.exports=t())}(function(){return qrcode});
 </script>
@@ -90,7 +93,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 {
 /* ================= DONNÉES (version d'essai : stockées sur cet appareil) ================= */
 const KEY = 'assopro_v1';
-const VERSION = 'V1.3 (essai)';
+const VERSION = 'V2.0';
 let S = load();
 let TAB = 'accueil';
 const okId = v => /^[a-z0-9]{4,20}$/.test(String(v));
@@ -100,10 +103,11 @@ function norm(a){
   const fixId = x => { if (!okId(x.id)) x.id = uid(); return x; };
   const fixDate = x => { if (!okDate(x.date)) x.date = today(); return x; };
   fixId(a); a.nom = String(a.nom || 'Association'); a.cot = num(a.cot); if (!/^\d{4}-\d{2}$/.test(String(a.debut))) a.debut = today().slice(0,7);
-  a.membres = arr(a.membres).map(fixId).map(m => { m.nom = String(m.nom || 'Membre'); if (m.adh && !okDate(m.adh)) m.adh = ''; if (m.cotisant === undefined) m.cotisant = true; m.cotisant = !!m.cotisant; if (m.chef && !okId(m.chef)) m.chef = ''; if (m.fam && !okId(m.fam)) m.fam = ''; return m; });
+  a.membres = arr(a.membres).map(fixId).map(m => { m.nom = String(m.nom || 'Membre'); if (m.adh && !okDate(m.adh)) m.adh = ''; if (!/^[a-z0-9]{10}$/.test(String(m.code || ''))) m.code = Array.from({length:10}, () => 'abcdefghijkmnpqrstuvwxyz23456789'[Math.floor(Math.random()*32)]).join(''); if (m.cotisant === undefined) m.cotisant = true; m.cotisant = !!m.cotisant; if (m.chef && !okId(m.chef)) m.chef = ''; if (m.fam && !okId(m.fam)) m.fam = ''; return m; });
   a.familles = arr(a.familles).map(fixId).map(f => { f.nom = String(f.nom || 'Famille'); return f; });
   a.docs = a.docs && typeof a.docs === 'object' ? a.docs : {}; a.docs.statuts = String(a.docs.statuts || ''); a.docs.reglement = String(a.docs.reglement || '');
   a.mutuelle = !!a.mutuelle;
+  a.cartesPub = Array.isArray(a.cartesPub) ? a.cartesPub.filter(k => /^[A-Za-z0-9-]{6,60}$/.test(String(k))) : [];
   a.wave = a.wave && typeof a.wave === 'object' ? a.wave : {}; a.wave.num = String(a.wave.num || ''); a.wave.nom = String(a.wave.nom || ''); a.wave.qr = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(String(a.wave.qr || '')) ? a.wave.qr : '';
   a.membres.forEach(m => { const c = m.chef && a.membres.find(x => x.id === m.chef); if (!c || c.chef || c.id === m.id) m.chef = ''; });
   if (a.docs.maj && !okDate(a.docs.maj)) a.docs.maj = '';
@@ -119,7 +123,10 @@ function numeroter(a){
   [...a.membres].sort((x,y) => (x.adh||'').localeCompare(y.adh||'')).forEach(m => { if (!m.num) m.num = prefixe(a) + '-' + String(++n).padStart(4,'0'); });
 }
 function load(){ try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Array.isArray(s.assos)){ s.assos = s.assos.filter(a => a && typeof a === 'object').map(norm); if (!s.assos.some(a => a.id === s.cur)) s.cur = null; return s; } } catch(e){} return {assos:[], cur:null}; }
-function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){ toast("Attention : impossible d'enregistrer sur cet appareil"); } }
+function save(){
+  if (typeof CLOUD !== 'undefined' && CLOUD){ if (USERX && S.cur){ DIRTY.add(S.cur); planifierEnvoi(); } try { localStorage.setItem(KEY + '_cur', S.cur || ''); } catch(e){} return; }
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){ toast("Attention : impossible d'enregistrer sur cet appareil"); }
+}
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num = v => { const n = parseFloat(String(v ?? '').replace(/\s/g,'').replace(',','.')); return isFinite(n) ? n : 0; };
@@ -159,7 +166,7 @@ function journal(a){
 /* ================= OUTILS D'INTERFACE ================= */
 function toast(m){ const t = document.getElementById('toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => t.style.display = 'none', 2600); }
 function modal(html){ document.getElementById('layer').innerHTML = `<div class="ov" data-close="1"><div class="md" role="dialog" aria-modal="true">${html}</div></div>`; const f = document.querySelector('.md input, .md select, .md textarea'); if (f) setTimeout(() => f.focus(), 40); }
-function closeModal(){ document.getElementById('layer').innerHTML = ''; }
+function closeModal(){ document.getElementById('layer').innerHTML = ''; if (typeof CLOUD !== 'undefined' && CLOUD) setTimeout(rafraichir, 0); }
 function confirmer(msg, ok, label){ window._ok = ok; modal(`<h2>Confirmer</h2><p>${msg}</p><div class="act"><button class="btn" data-act="close">Retour</button><button class="btn p" data-act="okconf">${label || 'Confirmer'}</button></div>`); }
 function field(f){
   const id = 'f_' + f.k, v = esc(f.value ?? '');
@@ -199,14 +206,14 @@ function render(){
   if (!a){ app.innerHTML = homeView(); return; }
   app.innerHTML = `<header class="top"><div class="wrap"><div class="row1"><div><div class="brand">ASSOMOAYE</div><div class="asso-name">${esc(a.nom)}</div><div class="asso-sub">${esc([a.sigle, a.ville].filter(Boolean).join(' · '))}${a.president ? ' · Président : ' + esc(a.president) : ''}</div></div><button class="btn sm ghost" style="color:#fff;border-color:rgba(255,255,255,.4)" data-act="home">Mes associations</button></div>
   <nav class="tabs" aria-label="Rubriques">${TABS.filter(([k]) => k !== 'familles' || a.mutuelle).map(([k,l]) => `<button data-tab="${k}" class="${TAB === k ? 'on' : ''}">${l}</button>`).join('')}</nav></div></header>
-  <main><div class="wrap"><div class="demo">Version d'essai : les données restent sur cet appareil. La version en ligne partagée entre tous les membres viendra après validation.</div>${VIEWS[TAB](a)}</div></main>`;
+  <main><div class="wrap">${CLOUD ? bandeauEnLigne() : `<div class="demo">Version d'essai : les données restent sur cet appareil.</div>`}${VIEWS[TAB](a)}</div></main>`;
 }
 
 function homeView(){
   return `<header class="top" style="padding-bottom:26px"><div class="wrap home-hero" style="padding:20px 0 0"><div class="brand">ASSOMOAYE · ${VERSION}</div><h1 style="margin-top:8px">La caisse de votre association, claire pour tous les membres</h1><p style="color:rgba(255,255,255,.85);margin:10px 0 0">Membres, cotisations, caisse, événements et réunions, avec reçus et relances par WhatsApp.</p></div></header>
-  <main><div class="wrap"><div class="bar"><h2>Mes associations</h2><button class="btn p" data-act="newAsso">+ Créer une association</button></div>
+  <main><div class="wrap">${CLOUD ? accueilEnLigne() : ''}<div class="bar"><h2>Mes associations</h2><button class="btn p" data-act="newAsso">+ Créer une association</button></div>
   ${S.assos.length ? `<div class="assos">${S.assos.map(a => `<button class="card asso-card" data-open="${esc(a.id)}"><h3>${esc(a.nom)}</h3><div class="lbl">${esc([a.sigle, a.ville].filter(Boolean).join(' · ') || '—')}</div><div style="margin-top:12px;display:flex;justify-content:space-between;gap:8px"><span>${a.membres.length} membre${a.membres.length > 1 ? 's' : ''}</span><b class="amt">${F(soldeCaisse(a))}</b></div></button>`).join('')}</div>`
-   : `<div class="card empty"><p>Aucune association pour le moment.</p><p><button class="btn p" data-act="newAsso">Créer la première</button> <button class="btn" data-act="exemple">Voir un exemple</button></p></div>`}
+   : `<div class="card empty"><p>${CLOUD && !CLOUD_READY ? 'Chargement de vos associations…' : 'Aucune association pour le moment.'}</p><p><button class="btn p" data-act="newAsso">Créer la première</button>${CLOUD ? '' : ' <button class="btn" data-act="exemple">Voir un exemple</button>'}</p></div>`}
   </div></main>`;
 }
 
@@ -228,7 +235,7 @@ const VIEWS = {
   },
   membres(a){
     return `<div class="bar"><h2>Membres (${a.membres.length})</h2><button class="btn p" data-act="newMembre">+ Ajouter un membre</button></div>
-    <div class="card">${a.membres.length ? `<div class="list">${[...a.membres].sort((x,y) => x.nom.localeCompare(y.nom)).map(m => { const s = situation(a, m); return `<div class="item"><div><div class="t">${esc(m.nom)} ${m.role && m.role !== 'Membre' ? `<span class="tag mute">${esc(m.role)}</span>` : ''}</div><div class="s">N° ${esc(m.num)}${m.tel || m.lieu ? ' · ' : ''}${esc([m.tel, m.lieu].filter(Boolean).join(' · '))}${m.adh ? ' · depuis ' + dFr(m.adh) : ''}${m.cotisant === false ? ' · non cotisant' : ''}</div></div><div class="actions">${m.cotisant === false ? `<span class="tag mute">Non cotisant</span>` : s.reste > 0 ? `<span class="tag bad">Doit ${F(s.reste)}</span>` : `<span class="tag ok">À jour</span>`}<button class="btn sm" data-carte="${m.id}">Carte</button><button class="btn sm" data-carnet="${m.id}">Carnet</button><button class="btn sm" data-edit-membre="${m.id}">Modifier</button></div></div>`; }).join('')}</div>` : `<div class="empty">Ajoutez les membres de l'association.</div>`}</div>`;
+    <div class="card">${a.membres.length ? `<div class="list">${[...a.membres].sort((x,y) => x.nom.localeCompare(y.nom)).map(m => { const s = situation(a, m); return `<div class="item"><div><div class="t">${esc(m.nom)} ${m.role && m.role !== 'Membre' ? `<span class="tag mute">${esc(m.role)}</span>` : ''}</div><div class="s">N° ${esc(m.num)}${m.tel || m.lieu ? ' · ' : ''}${esc([m.tel, m.lieu].filter(Boolean).join(' · '))}${m.adh ? ' · depuis ' + dFr(m.adh) : ''}${m.cotisant === false ? ' · non cotisant' : ''}</div></div><div class="actions">${m.cotisant === false ? `<span class="tag mute">Non cotisant</span>` : s.reste > 0 ? `<span class="tag bad">Doit ${F(s.reste)}</span>` : `<span class="tag ok">À jour</span>`}<button class="btn sm" data-carte="${m.id}">Carte</button><button class="btn sm" data-carnet="${m.id}">Carnet</button>${CLOUD && m.tel ? `<a class="btn sm" target="_blank" rel="noopener" href="${waLink(m.tel, msgLien(a, m))}">Lien</a>` : ''}<button class="btn sm" data-edit-membre="${m.id}">Modifier</button></div></div>`; }).join('')}</div>` : `<div class="empty">Ajoutez les membres de l'association.</div>`}</div>`;
   },
   cotisations(a){
     const sit = a.membres.map(m => ({m, s:situation(a, m)})).sort((x,y) => y.s.reste - x.s.reste);
@@ -288,6 +295,7 @@ const VIEWS = {
   reglages(a){
     return `<div class="grid"><div class="card"><h3>Paiement par Wave</h3><p class="lbl">Numéro Wave du trésorier et son code QR : les membres paient en le scannant, puis préviennent le trésorier, qui enregistre le paiement.</p>${a.wave.qr ? `<img src="${a.wave.qr}" alt="Code QR Wave" style="width:140px;border-radius:10px;display:block;margin:8px 0">` : ''}<div class="lbl">${a.wave.num ? 'Wave : <b>' + esc(a.wave.num) + '</b>' + (a.wave.nom ? ' · ' + esc(a.wave.nom) : '') : 'Pas encore configuré'}</div><div class="actions" style="justify-content:flex-start;margin-top:10px"><button class="btn" data-act="waveForm">Numéro Wave</button><label class="btn" for="waveQr" style="display:inline-flex;align-items:center">${a.wave.qr ? 'Changer le QR' : 'Ajouter le QR Wave'}</label><input type="file" id="waveQr" accept="image/*" style="display:none"></div></div>
     <div class="card"><h3>L'association</h3><p class="lbl">Nom, sigle, ville, président, cotisation mensuelle.</p><button class="btn" data-act="editAsso">Modifier les informations</button></div>
+    ${CLOUD ? reglagesBureau(a) : ''}
     <div class="card"><h3>Mutuelle et filiation</h3><p class="lbl">Active la rubrique Familles : grandes familles, ménages et nombre de personnes par famille.</p><label class="chk" style="border:0"><input type="checkbox" id="optMut" ${a.mutuelle ? 'checked' : ''}> Gérer les familles</label></div>
     <div class="card"><h3>Sauvegarde</h3><p class="lbl">Copiez vos données pour les garder ou les transférer sur un autre appareil.</p><div class="actions" style="justify-content:flex-start"><button class="btn" data-act="export">Copier la sauvegarde</button><button class="btn" data-act="import">Restaurer</button></div></div>
     <div class="card"><h3>Supprimer l'association</h3><p class="lbl">Efface toutes ses données de cet appareil.</p><button class="btn" style="color:var(--bad)" data-act="delAsso">Supprimer</button></div></div><p class="lbl" style="margin-top:18px">ASSOMOAYE ${VERSION}</p>`;
@@ -312,7 +320,7 @@ function voirCarnet(id){
   <p class="lbl">Total versé : <b>${F(s.paye)}</b> · ${s.reste > 0 ? 'Reste à payer : <b>' + F(s.reste) + '</b>' : s.reste < 0 ? 'Avance : <b>' + F(-s.reste) + '</b>' : 'À jour'}</p>`}
   ${P.length ? `<h3 style="margin-top:14px">Versements</h3><div class="list">${P.map(x => `<div class="item"><span>${dFr(x.date)}${x.note ? ' · ' + esc(x.note) : ''}</span><span class="amt in">${F(num(x.montant))}</span></div>`).join('')}</div>` : ''}
   ${E.length ? `<h3 style="margin-top:14px">Participations aux événements</h3><div class="list">${E.map(x => `<div class="item"><span>${esc(x.titre)} · ${dFr(x.date)}</span><span class="amt in">${F(num(x.montant))}</span></div>`).join('')}</div>` : ''}
-  <div class="act">${m.tel ? `<a class="btn" target="_blank" rel="noopener" href="${waLink(m.tel, texte)}">Envoyer par WhatsApp</a>` : ''}${m.cotisant !== false && (a.wave.num || a.wave.qr) ? `<button class="btn" data-wave="${m.id}">Payer par Wave</button>` : ''}<button class="btn p" data-act="close">Fermer</button></div>`);
+  <div class="act">${m.tel && !MEMBRE ? `<a class="btn" target="_blank" rel="noopener" href="${waLink(m.tel, texte)}">Envoyer par WhatsApp</a>` : ''}${m.cotisant !== false && (a.wave.num || a.wave.qr) ? `<button class="btn" data-wave="${m.id}">Payer par Wave</button>` : ''}<button class="btn p" data-act="close">Fermer</button></div>`);
 }
 function voirCarte(id){
   const a = A(), m = a.membres.find(x => x.id === id); if (!m) return;
@@ -402,6 +410,13 @@ const ACT = {
   newEv(){ evForm(); },
   newReu(){ reuForm(); },
   newFam(){ famForm(); },
+  logout(){ AUTH.signOut(); },
+  creerCompte(){ creerCompte(); },
+  oubli(){ oubli(); },
+  importer(){ importerLocal(); },
+  ajoutBureau(){ ajoutBureau(); },
+  renvoyer(){ USERX.sendEmailVerification().then(() => toast('E-mail renvoyé')).catch(e => toast(messageAuth(e))); },
+  verifie(){ USERX.reload().then(() => { if (AUTH.currentUser.emailVerified){ USERX = AUTH.currentUser; USERX.getIdToken(true).then(() => { UNSUBS.forEach(f => f()); UNSUBS = []; ecouter(USERX); toast('Adresse confirmée'); }); } else toast("L'adresse n'est pas encore confirmée : ouvrez le lien reçu par e-mail."); }); },
   waveForm(){ waveForm(); },
   close(){ closeModal(); },
   closeLater(){ setTimeout(closeModal, 400); },
@@ -409,7 +424,7 @@ const ACT = {
   copyRap(){ copier(rapport(A(), window._rapMois || today().slice(0,7))); },
   export(){ copier(JSON.stringify(A())); },
   import(){ form('Restaurer une sauvegarde', [{k:'json', label:'Collez ici la sauvegarde copiée', type:'textarea'}], v => { try { const o = JSON.parse(v.json); if (!o || typeof o !== 'object' || !o.nom || !Array.isArray(o.membres)) throw 0; norm(o); o.id = uid(); S.assos.push(o); S.cur = o.id; toast('Sauvegarde restaurée'); } catch(e){ toast("Ce texte n'est pas une sauvegarde valide"); return false; } }); },
-  delAsso(){ confirmer(`Supprimer « ${esc(A().nom)} » et toutes ses données de cet appareil ?`, () => { S.assos = S.assos.filter(x => x.id !== S.cur); S.cur = null; save(); render(); toast('Association supprimée'); }, 'Supprimer'); }
+  delAsso(){ if (CLOUD){ supprimerEnLigne(); return; } confirmer(`Supprimer « ${esc(A().nom)} » et toutes ses données de cet appareil ?`, () => { S.assos = S.assos.filter(x => x.id !== S.cur); S.cur = null; save(); render(); toast('Association supprimée'); }, 'Supprimer'); }
 };
 function copier(t){ try { navigator.clipboard.writeText(t).then(() => toast('Copié'), () => montrer(t)); } catch(e){ montrer(t); } }
 function montrer(t){ modal(`<h2>Copiez le texte</h2><textarea readonly style="min-height:220px">${esc(t)}</textarea><div class="act"><button class="btn p" data-act="close">Fermer</button></div>`); }
@@ -568,13 +583,193 @@ function exemple(){
   norm(a); S.assos.push(a); S.cur = a.id; TAB = 'accueil'; save(); render(); toast('Exemple chargé : toutes les données sont fictives');
 }
 
+/* ================= EN LIGNE (Firebase) ================= */
+const FB_CONFIG = {apiKey:"AIzaSyAxmJ6qQg8ffBblaSCFJ3Ch9dp3OR7mAWc", authDomain:"assomoaye.firebaseapp.com", projectId:"assomoaye", storageBucket:"assomoaye.firebasestorage.app", messagingSenderId:"671636006888", appId:"1:671636006888:web:165234b6bfb8de006fe65d"};
+const EMU = /[?&]emu=1/.test(location.search);
+const CLOUD = typeof firebase !== 'undefined' && !/[?&]local=1/.test(location.search);
+let AUTH = null, DB = null, USERX = null, CLOUD_READY = false, PUSH_T = null, UNSUBS = [], MEMBRE = null;
+const DIRTY = new Set(), REMOTE = {}, BASE = {}, META = {}, LATEST = {}, CARTES = {};
+const mail = u => String(u && u.email || '').toLowerCase();
+const sansId = a => { const o = JSON.parse(JSON.stringify(a)); delete o.id; return o; };
+const cleCarte = m => m.num + '-' + m.code;
+const lienMembre = (a, m) => location.origin + location.pathname + '#carte-' + a.id + '-' + cleCarte(m);
+function msgLien(a, m){ return `Bonjour ${m.nom},\n\nVoici votre espace membre de ${a.nom} : votre carte, votre carnet de cotisation et le paiement par Wave.\n${lienMembre(a, m)}\n\nCe lien est personnel : ne le partagez pas.${signature(a)}`; }
+function estProprio(a){ return !!(USERX && META[a.id] && META[a.id].owner === USERX.uid) || !!(USERX && !META[a.id]); }
+
+function boot(){
+  if (!CLOUD){ render(); return; }
+  try { firebase.initializeApp(EMU ? {...FB_CONFIG, projectId:'demo-assomoaye', apiKey:'demo-key'} : FB_CONFIG); } catch(e){}
+  AUTH = firebase.auth(); DB = firebase.firestore();
+  if (EMU){ AUTH.useEmulator('http://127.0.0.1:9099'); DB.useEmulator('127.0.0.1', 8080); }
+  else DB.enablePersistence({synchronizeTabs:true}).catch(() => {});
+  const h = location.hash.match(/^#carte-([a-z0-9]{4,20})-([A-Za-z0-9-]{6,60})$/);
+  if (h){ ouvrirEspaceMembre(h[1], h[2]); return; }
+  try { S.cur = localStorage.getItem(KEY + '_cur') || null; } catch(e){}
+  document.getElementById('app').innerHTML = `<div class="wrap" style="padding-top:40px">Connexion…</div>`;
+  AUTH.onAuthStateChanged(u => {
+    UNSUBS.forEach(f => f()); UNSUBS = [];
+    if (u && !u.isAnonymous){ USERX = u; S = {assos:[], cur:S.cur}; CLOUD_READY = false; ecouter(u); render(); }
+    else { USERX = null; S = {assos:[], cur:null}; document.getElementById('app').innerHTML = loginView(); }
+  });
+}
+function ecouter(u){
+  const err = e => toast('Connexion aux données impossible : ' + (e.code || e.message));
+  const surSnap = snap => {
+    snap.docChanges().forEach(ch => {
+      const id = ch.doc.id;
+      if (ch.type === 'removed'){ delete LATEST[id]; delete META[id]; S.assos = S.assos.filter(a => a.id !== id); if (S.cur === id) S.cur = null; return; }
+      const d = ch.doc.data(); META[id] = {owner:d.owner, bureauEmails:Array.isArray(d.bureauEmails) ? d.bureauEmails : []};
+      if (!ch.doc.metadata.hasPendingWrites) LATEST[id] = d;
+    });
+    CLOUD_READY = true; rafraichir();
+  };
+  UNSUBS.push(DB.collection('assos').where('owner', '==', u.uid).onSnapshot(surSnap, err));
+  if (u.emailVerified && u.email) UNSUBS.push(DB.collection('assos').where('bureauEmails', 'array-contains', mail(u)).onSnapshot(surSnap, err));
+  setTimeout(() => { if (!CLOUD_READY){ CLOUD_READY = true; rafraichir(); } }, 5000);
+}
+function appliquer(id, force){
+  const d = LATEST[id]; if (!d || (DIRTY.has(id) && !force)) return false;
+  if (!force && REMOTE[id] === d.data) return false;
+  let o; try { o = JSON.parse(d.data); } catch(e){ return false; }
+  o.id = id; norm(o); REMOTE[id] = d.data; BASE[id] = d.v || 0;
+  const i = S.assos.findIndex(a => a.id === id); if (i >= 0) S.assos[i] = o; else S.assos.push(o);
+  return true;
+}
+function rafraichir(){
+  if (!CLOUD || !USERX) return;
+  if (document.querySelector('.md')) return;
+  let chg = false; Object.keys(LATEST).forEach(id => { if (appliquer(id)) chg = true; });
+  S.assos.sort((x,y) => x.nom.localeCompare(y.nom));
+  if (S.cur && !S.assos.some(a => a.id === S.cur) && CLOUD_READY && !DIRTY.has(S.cur)) S.cur = null;
+  if (chg || !document.querySelector('header.top')) render(); else render();
+}
+function planifierEnvoi(){ clearTimeout(PUSH_T); PUSH_T = setTimeout(envoyerTout, 700); }
+function envoyerTout(){ [...DIRTY].forEach(id => { const a = S.assos.find(x => x.id === id); if (!a){ DIRTY.delete(id); return; } envoyer(a); }); }
+function envoyer(a){
+  const id = a.id, json = JSON.stringify(sansId(a));
+  if (json === REMOTE[id]){ DIRTY.delete(id); return; }
+  if (json.length > 900000) toast("Attention : les données de cette association approchent la limite de 1 Mo.");
+  const ref = DB.collection('assos').doc(id), meta = META[id] || {owner:USERX.uid, bureauEmails:[mail(USERX)]}, base = BASE[id] || 0;
+  const doc = {nom:a.nom, owner:meta.owner, bureauEmails:meta.bureauEmails, data:json, v:base + 1, maj:firebase.firestore.FieldValue.serverTimestamp(), par:mail(USERX)};
+  const fin = () => { REMOTE[id] = json; BASE[id] = base + 1; META[id] = meta; if (JSON.stringify(sansId(a)) === json) DIRTY.delete(id); syncCartes(a); };
+  const p = navigator.onLine === false ? (ref.set(doc).catch(() => {}), Promise.resolve())
+    : DB.runTransaction(t => t.get(ref).then(cur => { const v = cur.exists ? (cur.data().v || 0) : 0; if (v !== base) throw {code:'conflit'}; t.set(ref, doc); }));
+  p.then(fin).catch(e => {
+    if (e && e.code === 'conflit'){ DIRTY.delete(id); DB.collection('assos').doc(id).get().then(d => { if (d.exists){ LATEST[id] = d.data(); appliquer(id, true); render(); } }); toast("Un autre membre du bureau vient de modifier ces données. Elles ont été rechargées : refaites votre dernière modification."); }
+    else toast('Enregistrement en ligne impossible : ' + (e && (e.code || e.message)));
+  });
+}
+function cartePayload(a, m){
+  const f = a.mutuelle && m.fam ? (a.familles.find(x => x.id === m.fam) || {}).nom || '' : '';
+  return {asso:{nom:a.nom, sigle:a.sigle || '', ville:a.ville || '', tel:a.tel || '', cot:num(a.cot), debut:a.debut},
+    m:{nom:m.nom, num:m.num, role:m.role || 'Membre', adh:m.adh || '', cotisant:m.cotisant !== false, famille:f, tel:m.tel || ''},
+    versements:actifs(a.cotis).filter(c => c.mid === m.id).map(c => ({date:c.date, montant:num(c.montant), mode:c.mode || ''})),
+    evs:a.evs.map(e => ({titre:e.titre, contribs:actifs(e.contribs).filter(c => c.mid === m.id).map(c => ({date:c.date, montant:num(c.montant)}))})).filter(e => e.contribs.length),
+    wave:{num:a.wave.num, nom:a.wave.nom, qr:a.wave.qr}, docs:{statuts:a.docs.statuts, reglement:a.docs.reglement, maj:a.docs.maj || ''}};
+}
+function syncCartes(a){
+  const col = DB.collection('assos').doc(a.id).collection('cartes'), ops = [], garde = [];
+  a.membres.forEach(m => { const k = cleCarte(m); garde.push(k); const p = JSON.stringify(cartePayload(a, m)); if (CARTES[a.id + '/' + k] === p) return; ops.push(b => b.set(col.doc(k), {p, maj:firebase.firestore.FieldValue.serverTimestamp()})); CARTES[a.id + '/' + k] = p; });
+  a.cartesPub.filter(k => !garde.includes(k)).forEach(k => ops.push(b => b.delete(col.doc(k))));
+  for (let i = 0; i < ops.length; i += 400){ const b = DB.batch(); ops.slice(i, i + 400).forEach(f => f(b)); b.commit().catch(e => toast('Cartes des membres non mises à jour : ' + (e.code || e.message))); }
+  const avant = JSON.stringify([...a.cartesPub].sort()), apres = JSON.stringify([...garde].sort());
+  if (avant !== apres){ a.cartesPub = garde; DIRTY.add(a.id); planifierEnvoi(); }
+}
+function bandeauEnLigne(){ return `<div class="demo">En ligne · connecté : <b>${esc(mail(USERX))}</b>${DIRTY.size ? ' · enregistrement…' : ''}${navigator.onLine === false ? ' · hors connexion : les changements partiront au retour du réseau' : ''}</div>`; }
+function accueilEnLigne(){
+  let local = 0; try { local = (JSON.parse(localStorage.getItem(KEY)) || {assos:[]}).assos.length; } catch(e){}
+  return `<div class="demo" style="display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap"><span>Connecté : <b>${esc(mail(USERX))}</b></span><button class="btn sm" data-act="logout">Se déconnecter</button></div>
+  ${USERX && !USERX.emailVerified ? `<div class="card" style="margin-bottom:16px"><b>Confirmez votre adresse e-mail.</b><p class="lbl">Un e-mail de confirmation vous a été envoyé. Sans confirmation, vous ne voyez que les associations que vous avez créées.</p><div class="actions" style="justify-content:flex-start"><button class="btn sm" data-act="renvoyer">Renvoyer l'e-mail</button><button class="btn sm p" data-act="verifie">J'ai confirmé</button></div></div>` : ''}
+  ${local ? `<div class="card" style="margin-bottom:16px"><b>Version d'essai sur cet appareil : ${local} association${local > 1 ? 's' : ''}.</b><p class="lbl">Mettez-les en ligne pour les partager avec le bureau et les membres.</p><button class="btn sm p" data-act="importer">Mettre en ligne</button></div>` : ''}`;
+}
+function reglagesBureau(a){
+  const meta = META[a.id] || {bureauEmails:[mail(USERX)]}, prop = estProprio(a);
+  return `<div class="card"><h3>Accès du bureau</h3><p class="lbl">Ces adresses peuvent gérer l'association. La personne crée son compte ASSOMOAYE avec la même adresse, puis confirme son e-mail.</p><div class="list">${meta.bureauEmails.map(e => `<div class="item"><span>${esc(e)}</span>${prop && e !== mail(USERX) ? `<button class="btn sm ghost" style="color:var(--bad)" data-retirer-bureau="${esc(e)}">Retirer</button>` : ''}</div>`).join('')}</div>${prop ? `<button class="btn sm" style="margin-top:10px" data-act="ajoutBureau">+ Ajouter une adresse</button>` : '<p class="lbl">Seul le créateur de l\'association peut changer cette liste.</p>'}</div>`;
+}
+function loginView(){
+  return `<header class="top" style="padding-bottom:26px"><div class="wrap home-hero" style="padding:20px 0 0"><div class="brand">ASSOMOAYE · ${VERSION}</div><h1 style="margin-top:8px">Espace du bureau</h1><p style="color:rgba(255,255,255,.85);margin:10px 0 0">Président, trésorier, secrétaire : connectez-vous pour gérer votre association. Les membres, eux, ouvrent le lien personnel reçu par WhatsApp.</p></div></header>
+  <main><div class="wrap" style="max-width:520px"><form id="frmLogin" class="card" novalidate><label class="f" for="lgMail">Adresse e-mail</label><input id="lgMail" type="email" autocomplete="email"><label class="f" for="lgPass">Mot de passe (6 caractères minimum)</label><input id="lgPass" type="password" autocomplete="current-password"><div class="actions" style="justify-content:flex-start;margin-top:16px"><button class="btn p" type="submit">Se connecter</button><button class="btn" type="button" data-act="creerCompte">Créer un compte</button><button class="btn ghost" type="button" data-act="oubli">Mot de passe oublié</button></div></form>
+  <p class="lbl" style="margin-top:16px"><a href="?local=1" style="color:inherit">Utiliser la version d'essai sur cet appareil, sans compte</a></p></div></main>`;
+}
+function messageAuth(e){
+  const c = e && e.code || '';
+  return ({'auth/invalid-email':'Adresse e-mail invalide.','auth/user-not-found':'Aucun compte avec cette adresse.','auth/wrong-password':'Mot de passe incorrect.','auth/invalid-credential':'Adresse ou mot de passe incorrect.','auth/invalid-login-credentials':'Adresse ou mot de passe incorrect.','auth/email-already-in-use':'Un compte existe déjà avec cette adresse : connectez-vous.','auth/weak-password':'Mot de passe trop court (6 caractères minimum).','auth/too-many-requests':'Trop d\'essais : patientez quelques minutes.','auth/network-request-failed':'Pas de connexion internet.'})[c] || ('Erreur : ' + (c || e.message));
+}
+function champsLogin(){ return {m:document.getElementById('lgMail').value.trim(), p:document.getElementById('lgPass').value}; }
+function connecter(){ const {m, p} = champsLogin(); AUTH.signInWithEmailAndPassword(m, p).catch(e => toast(messageAuth(e))); }
+function creerCompte(){ const {m, p} = champsLogin(); AUTH.createUserWithEmailAndPassword(m, p).then(r => { r.user.sendEmailVerification().catch(() => {}); toast('Compte créé. Un e-mail de confirmation vous a été envoyé.'); }).catch(e => toast(messageAuth(e))); }
+function oubli(){ const {m} = champsLogin(); if (!m){ toast('Tapez d\'abord votre adresse e-mail'); return; } AUTH.sendPasswordResetEmail(m).then(() => toast('E-mail de nouveau mot de passe envoyé.')).catch(e => toast(messageAuth(e))); }
+function importerLocal(){
+  let L = []; try { L = (JSON.parse(localStorage.getItem(KEY)) || {assos:[]}).assos; } catch(e){}
+  if (!L.length) return;
+  confirmer(`Mettre en ligne ${L.length} association${L.length > 1 ? 's' : ''} de la version d'essai ? Vous en serez le propriétaire.`, () => {
+    L.forEach(o => { const a = norm(JSON.parse(JSON.stringify(o))); a.id = uid(); a.cartesPub = []; S.assos.push(a); DIRTY.add(a.id); });
+    planifierEnvoi();
+    try { localStorage.setItem(KEY + '_importe_' + Date.now(), localStorage.getItem(KEY)); localStorage.removeItem(KEY); } catch(e){}
+    render(); toast('Mise en ligne en cours');
+  }, 'Mettre en ligne');
+}
+function supprimerEnLigne(){
+  const a = A(); if (!estProprio(a)){ toast("Seul le créateur de l'association peut la supprimer"); return; }
+  confirmer(`Supprimer définitivement « ${esc(a.nom)} » pour tout le bureau et tous les membres ?`, () => {
+    const col = DB.collection('assos').doc(a.id).collection('cartes'), b = DB.batch();
+    a.cartesPub.slice(0, 450).forEach(k => b.delete(col.doc(k)));
+    b.commit().catch(() => {}).then(() => DB.collection('assos').doc(a.id).delete()).then(() => { DIRTY.delete(a.id); S.assos = S.assos.filter(x => x.id !== a.id); S.cur = null; render(); toast('Association supprimée'); }).catch(e => toast('Suppression impossible : ' + (e.code || e.message)));
+  }, 'Supprimer');
+}
+function ajoutBureau(){
+  const a = A();
+  form("Ajouter au bureau", [{k:'mail', label:'Adresse e-mail', type:'email'}], v => {
+    const e = v.mail.toLowerCase(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)){ toast('Adresse e-mail invalide'); return false; }
+    const meta = META[a.id] || {owner:USERX.uid, bureauEmails:[mail(USERX)]}; if (!meta.bureauEmails.includes(e)) meta.bureauEmails = [...meta.bureauEmails, e];
+    META[a.id] = meta; REMOTE[a.id] = null; toast('Adresse ajoutée : la personne crée son compte avec cette adresse');
+  });
+}
+function retirerBureau(e){
+  const a = A(), meta = META[a.id]; if (!meta) return;
+  confirmer(`Retirer l'accès de ${esc(e)} ?`, () => { meta.bureauEmails = meta.bureauEmails.filter(x => x !== e); REMOTE[a.id] = null; DIRTY.add(a.id); envoyerTout(); render(); }, 'Retirer');
+}
+
+/* ---------- espace membre en ligne (lien personnel, sans compte) ---------- */
+function ouvrirEspaceMembre(assoId, key){
+  const app = document.getElementById('app');
+  app.innerHTML = `<div class="wrap" style="padding-top:40px">Ouverture de votre espace membre…</div>`;
+  AUTH.signInAnonymously()
+    .then(() => DB.collection('assos').doc(assoId).collection('cartes').doc(key).get())
+    .then(d => {
+      if (!d.exists){ app.innerHTML = `<div class="wrap" style="padding-top:40px"><h2>Lien non valable</h2><p class="lbl">Ce lien n'existe plus ou a été mal copié. Demandez un nouveau lien au bureau de votre association.</p></div>`; return; }
+      let P; try { P = JSON.parse(d.data().p); } catch(e){ app.innerHTML = `<div class="wrap" style="padding-top:40px">Données illisibles.</div>`; return; }
+      MEMBRE = P; S = {assos:[assoMembre(P)], cur:'membre'}; renderMembre();
+    })
+    .catch(e => { app.innerHTML = `<div class="wrap" style="padding-top:40px"><h2>Connexion impossible</h2><p class="lbl">${esc(e.code === 'unavailable' ? 'Pas de connexion internet.' : (e.code || e.message))}</p></div>`; });
+}
+function assoMembre(P){
+  const m = {id:'membre', nom:String(P.m.nom||''), num:String(P.m.num||''), role:String(P.m.role||'Membre'), adh:okDate(P.m.adh) ? P.m.adh : '', cotisant:P.m.cotisant !== false, tel:String(P.m.tel||''), fam:P.m.famille ? 'famille' : ''};
+  const a = {id:'membre', nom:String(P.asso.nom||''), sigle:String(P.asso.sigle||''), ville:String(P.asso.ville||''), tel:String(P.asso.tel||''), cot:num(P.asso.cot), debut:String(P.asso.debut||''), membres:[m],
+    cotis:(P.versements||[]).map((c,i) => ({id:'c' + i, mid:'membre', montant:num(c.montant), date:c.date, mode:String(c.mode||'')})),
+    evs:(P.evs||[]).map((e,i) => ({id:'e' + i, titre:String(e.titre||''), date:'', part:0, contribs:(e.contribs||[]).map((c,j) => ({id:'k' + j, mid:'membre', montant:num(c.montant), date:c.date}))})),
+    ops:[], reunions:[], familles:P.m.famille ? [{id:'famille', nom:String(P.m.famille)}] : [], mutuelle:!!P.m.famille, wave:P.wave || {}, docs:P.docs || {}};
+  norm(a); a.membres[0].num = m.num;
+  return a;
+}
+function renderMembre(){
+  const a = A(), m = a.membres[0], s = situation(a, m);
+  document.getElementById('app').innerHTML = `<header class="top" style="padding-bottom:22px"><div class="wrap"><div class="brand">ASSOMOAYE · Espace membre</div><div class="asso-name">${esc(a.nom)}</div><div class="asso-sub">${esc([a.sigle, a.ville].filter(Boolean).join(' · '))}</div></div></header>
+  <main><div class="wrap"><section class="hero"><div><div class="lbl">N° ${esc(m.num)}</div><div class="big" style="font-size:clamp(28px,7vw,44px);white-space:normal">${esc(m.nom)}</div><div style="margin-top:12px">${m.cotisant === false ? '<span class="tag mute">Personne à charge</span>' : s.reste > 0 ? `<span class="tag bad">Reste à payer : ${F(s.reste)}</span>` : `<span class="tag ok">À jour au ${dFr(today())}</span>`}</div></div>
+  <div class="kpis"><div class="kpi"><span class="lbl">Total versé</span><b>${F(s.paye)}</b></div><div class="kpi"><span class="lbl">Cotisation</span><b>${F(num(a.cot))}</b></div></div></section>
+  <div class="actions" style="justify-content:flex-start"><button class="btn" data-carte="membre">Ma carte</button><button class="btn" data-carnet="membre">Mon carnet</button>${m.cotisant !== false ? `<button class="btn p" data-wave="membre">Payer par Wave</button>` : ''}</div>
+  ${a.docs.statuts || a.docs.reglement ? `<div class="grid" style="margin-top:18px">${a.docs.statuts ? `<details class="card"><summary><b>Statuts</b></summary><div style="white-space:pre-wrap;margin-top:10px">${esc(a.docs.statuts)}</div></details>` : ''}${a.docs.reglement ? `<details class="card"><summary><b>Règlement intérieur</b></summary><div style="white-space:pre-wrap;margin-top:10px">${esc(a.docs.reglement)}</div></details>` : ''}</div>` : ''}
+  <p class="lbl" style="margin-top:18px">Ce lien est personnel. Pour toute erreur, contactez le bureau de votre association.</p></div></main>`;
+}
+
 /* ================= ÉVÉNEMENTS ================= */
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-act],[data-tab],[data-open],[data-carte],[data-carnet],[data-wave],[data-edit-fam],[data-doc],[data-edit-membre],[data-del-membre],[data-cotis-for],[data-contrib],[data-edit-reu],[data-annule],.ov');
+  const t = e.target.closest('[data-act],[data-tab],[data-open],[data-carte],[data-carnet],[data-wave],[data-retirer-bureau],[data-edit-fam],[data-doc],[data-edit-membre],[data-del-membre],[data-cotis-for],[data-contrib],[data-edit-reu],[data-annule],.ov');
   if (!t) return;
   if (t.classList.contains('ov')){ if (e.target === t) closeModal(); return; }
   if (t.dataset.tab){ TAB = t.dataset.tab; render(); window.scrollTo(0,0); return; }
   if (t.dataset.open){ window._qMembre = ''; S.cur = t.dataset.open; TAB = 'accueil'; save(); render(); return; }
+  if (t.dataset.retirerBureau){ retirerBureau(t.dataset.retirerBureau); return; }
   if (t.dataset.carte){ voirCarte(t.dataset.carte); return; }
   if (t.dataset.carnet){ voirCarnet(t.dataset.carnet); return; }
   if (t.dataset.wave){ payerWave(t.dataset.wave); return; }
@@ -590,6 +785,7 @@ document.addEventListener('click', e => {
   if (act && ACT[act]){ if (t.tagName !== 'A') e.preventDefault(); ACT[act](); }
 });
 document.addEventListener('submit', e => {
+  if (e.target.id === 'frmLogin'){ e.preventDefault(); connecter(); return; }
   if (e.target.id === 'frmMembre'){ e.preventDefault(); window._qMembre = document.getElementById('qMembre').value.trim(); render(); return; }
   if (e.target.id !== 'frm') return;
   e.preventDefault();
@@ -604,7 +800,9 @@ document.addEventListener('change', e => {
   if (e.target.id === 'f_mid' && window._cotisForm){ const a = A(), m = a.membres.find(x => x.id === e.target.value); if (!m) return; const s = situation(a, m); const mt = document.getElementById('f_montant'); if (mt) mt.value = s.reste > 0 ? s.reste : num(a.cot); const h = mt && mt.nextElementSibling; if (h && h.classList.contains('lbl')) h.textContent = 'Reste dû : ' + F(Math.max(0, s.reste)); }
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
-render();
+window.addEventListener('online', () => { if (CLOUD && USERX){ planifierEnvoi(); render(); } });
+window.addEventListener('offline', () => { if (CLOUD && USERX && !document.querySelector('.md')) render(); });
+boot();
 }
 </script>
 </body>
