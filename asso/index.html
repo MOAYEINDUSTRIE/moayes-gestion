@@ -167,7 +167,8 @@ function situation(a, m){
   const mine = actifs(a.cotis).filter(c => c.mid === m.id);
   const du = m.cotisant === false ? 0 : mois * num(a.cot), paye = sum(mine.filter(c => !estAdh(c)), c => num(c.montant));
   const adhDu = adhDue(a, m), adhPaye = sum(mine.filter(estAdh), c => num(c.montant)), adhReste = Math.max(0, adhDu - adhPaye);
-  return {mois, du, paye, adhDu, adhPaye, adhReste, cotReste: du - paye, reste: du - paye + adhDu - adhPaye};
+  const cotReste = du - paye;
+  return {mois, du, paye, adhDu, adhPaye, adhReste, cotReste, reste: adhReste > 0 ? Math.max(0, cotReste) + adhReste : cotReste};
 }
 function adhTexte(a, m, s){
   if (!(num(a.droitAdh) > 0) || m.cotisant === false) return '';
@@ -250,7 +251,7 @@ const VIEWS = {
     return `<section class="hero"><div><div class="lbl">Solde de la caisse</div><div class="big">${F(soldeCaisse(a))}</div>
       <div class="lbl" style="margin-top:14px">Cotisants à jour : <b>${ajour} sur ${C.length}</b></div><div class="meter" aria-hidden="true"><i style="width:${pct}%"></i></div>
       <div class="lbl">${retard.length ? retard.length + ' membre' + (retard.length > 1 ? 's' : '') + ' en retard, pour ' + F(sum(retard, x => x.s.reste)) : 'Tout le monde est à jour.'}</div></div>
-      <div class="kpis"><div class="kpi"><span class="lbl">Cotisations de ${MOIS[new Date().getMonth()]}</span><b>${F(coMois)}</b></div><div class="kpi"><span class="lbl">Attendu par mois</span><b>${F(attendu)}</b></div><div class="kpi"><span class="lbl">Cotisation</span><b>${F(num(a.cot))}</b></div>${num(a.droitAdh) > 0 ? `<div class="kpi"><span class="lbl">Droits d'adhésion à recevoir</span><b>${F(sum(sit, x => x.s.adhReste))}</b></div>` : `<div class="kpi"><span class="lbl">Événements</span><b>${a.evs.length}</b></div>`}</div></section>
+      <div class="kpis"><div class="kpi"><span class="lbl">Cotisations de ${MOIS[new Date().getMonth()]}</span><b>${F(coMois)}</b></div><div class="kpi"><span class="lbl">Attendu par mois</span><b>${F(attendu)}</b></div><div class="kpi"><span class="lbl">Cotisation</span><b>${F(num(a.cot))}</b></div><div class="kpi"><span class="lbl">Événements</span><b>${a.evs.length}</b></div>${num(a.droitAdh) > 0 ? `<div class="kpi" style="grid-column:1/-1"><span class="lbl">Droits d'adhésion à recevoir</span><b>${F(sum(sit, x => x.s.adhReste))}</b></div>` : ''}</div></section>
       <div class="grid"><div class="card"><div class="bar"><h3>À relancer</h3><button class="btn sm" data-tab="cotisations">Voir tout</button></div>${retard.length ? `<div class="list">${retard.sort((x,y) => y.s.reste - x.s.reste).slice(0,5).map(x => `<div class="item"><div><div class="t">${esc(x.m.nom)}</div><div class="s">${esc(x.m.lieu || '')}</div></div><div class="actions"><span class="amt out">${F(x.s.reste)}</span>${x.m.tel ? `<a class="btn sm" target="_blank" rel="noopener" href="${waLink(x.m.tel, msgRelance(a, x.m))}">Relancer</a>` : ''}</div></div>`).join('')}</div>` : `<div class="empty">Personne à relancer.</div>`}</div>
       <div class="card"><div class="bar"><h3>Derniers mouvements</h3><button class="btn sm" data-tab="caisse">Caisse</button></div>${J.length ? `<div class="list">${J.map(x => `<div class="item"><div><div class="t">${esc(x.lib)}</div><div class="s">${dFr(x.date)}</div></div><span class="amt ${x.sens > 0 ? 'in' : 'out'}">${x.sens > 0 ? '+' : '−'} ${F(x.montant)}</span></div>`).join('')}</div>` : `<div class="empty">Aucun mouvement.</div>`}</div></div>`;
   },
@@ -468,8 +469,7 @@ function assoForm(a){
     if (!/^\d{4}-\d{2}$/.test(v.debut)) v.debut = today().slice(0,7);
     v.droitAdh = Math.max(0, v.droitAdh);
     const nouveauDroit = a && !(num(a.droitAdh) > 0) && v.droitAdh > 0 && a.membres.some(m => m.cotisant !== false && !m.adhStat);
-    if (a) Object.assign(a, v);
-    if (nouveauDroit){ setTimeout(() => demanderAdhAnciens(a), 50); }
+    if (a){ Object.assign(a, v); if (nouveauDroit) setTimeout(() => demanderAdhAnciens(a), 50); }
     else { const n = norm({id:uid(), ...v, membres:[], cotis:[], ops:[], evs:[], reunions:[]}); S.assos.push(n); S.cur = n.id; TAB = 'membres'; }
     toast(a ? 'Informations enregistrées' : 'Association créée : ajoutez vos membres');
   });
@@ -510,7 +510,7 @@ function cotisForm(mid){
   if (!a.membres.length){ toast("Ajoutez d'abord des membres"); TAB = 'membres'; render(); return; }
   const m0 = a.membres.find(m => m.id === mid) || [...a.membres].sort((x,y) => x.nom.localeCompare(y.nom))[0], s = situation(a, m0);
   window._cotisForm = true;
-  const avecAdh = num(a.droitAdh) > 0, obj0 = avecAdh && s.adhReste > 0 && s.adhPaye === 0 ? 'adh' : 'cot';
+  const avecAdh = num(a.droitAdh) > 0, obj0 = avecAdh && s.adhReste > 0 ? 'adh' : 'cot';
   form(avecAdh ? 'Enregistrer un paiement' : 'Enregistrer une cotisation', [
     {k:'mid', label:'Membre', type:'select', value:m0.id, options:membreOpts(a)},
     ...(avecAdh ? [{k:'objet', label:'Objet du paiement', type:'select', value:obj0, options:[['cot','Cotisation mensuelle'],['adh',"Droit d'adhésion"]]}] : []),
