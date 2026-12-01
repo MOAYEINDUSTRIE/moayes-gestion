@@ -1,0 +1,59 @@
+rules_version = '2';
+// Règles de sécurité Firestore du projet Firebase « assomoaye » (application ASSOMOAYE).
+// - assos/{id} : une association. Seuls son créateur (owner) et les adresses e-mail
+//   confirmées de son bureau (bureauEmails) peuvent la lire et la modifier.
+// - assos/{id}/cartes/{cle} : la fiche d'un membre (carte, carnet, paiement Wave).
+//   Lisible uniquement par qui connaît son lien personnel (cle secrète), jamais listable.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function connecte() { return request.auth != null; }
+    function monMail() { return request.auth.token.get('email', '').lower(); }
+    function mailConfirme() { return request.auth.token.get('email_verified', false) == true; }
+    function estBureau(d) {
+      return connecte() && (d.owner == request.auth.uid
+        || (mailConfirme() && monMail() != '' && monMail() in d.bureauEmails));
+    }
+    function champsValides(d) {
+      return d.keys().hasOnly(['nom', 'owner', 'bureauEmails', 'data', 'v', 'maj', 'par'])
+        && d.nom is string && d.nom.size() <= 200
+        && d.owner is string
+        && d.bureauEmails is list && d.bureauEmails.size() <= 20
+        && d.data is string && d.data.size() <= 950000
+        && d.v is int;
+    }
+
+    match /assos/{assoId} {
+      // lire un document qui n'existe pas encore ne révèle rien (nécessaire à la création)
+      allow get: if connecte() && (resource == null || estBureau(resource.data));
+      allow list: if estBureau(resource.data);
+
+      allow create: if connecte()
+        && request.auth.token.get('firebase', {}).get('sign_in_provider', '') == 'password'
+        && request.resource.data.owner == request.auth.uid
+        && monMail() in request.resource.data.bureauEmails
+        && champsValides(request.resource.data);
+
+      allow update: if estBureau(resource.data)
+        && champsValides(request.resource.data)
+        && request.resource.data.owner == resource.data.owner
+        && (request.auth.uid == resource.data.owner
+            || request.resource.data.bureauEmails == resource.data.bureauEmails);
+
+      allow delete: if connecte() && resource.data.owner == request.auth.uid;
+
+      match /cartes/{cle} {
+        allow get: if connecte();
+        allow list: if estBureau(get(/databases/$(database)/documents/assos/$(assoId)).data);
+        allow create, update: if estBureau(get(/databases/$(database)/documents/assos/$(assoId)).data)
+          && request.resource.data.keys().hasOnly(['p', 'maj'])
+          && request.resource.data.p is string && request.resource.data.p.size() <= 200000;
+        allow delete: if estBureau(get(/databases/$(database)/documents/assos/$(assoId)).data);
+      }
+    }
+
+    match /{autre=**} {
+      allow read, write: if false;
+    }
+  }
+}
