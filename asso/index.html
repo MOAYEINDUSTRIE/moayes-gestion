@@ -321,7 +321,7 @@ function voirCarte(id){
   g.fillStyle = '#13505b'; g.beginPath(); g.roundRect ? g.roundRect(0,0,W,H,36) : g.rect(0,0,W,H); g.fill();
   g.fillStyle = '#0d3b43'; g.beginPath(); g.arc(W - 40, H + 60, 360, 0, Math.PI*2); g.fill();
   g.fillStyle = '#e8a33d'; g.fillRect(56, 150, 120, 8);
-  g.fillStyle = '#ffffff'; g.font = font(700, 40); g.fillText(a.nom.slice(0, 40), 56, 92);
+  g.fillStyle = '#ffffff'; g.font = font(700, 40); g.fillText(a.nom.slice(0, 48), 56, 92, W - 112);
   g.globalAlpha = .8; g.font = font(600, 26); g.fillText('CARTE DE MEMBRE', 56, 136); g.globalAlpha = 1;
   let qrOk = false;
   try {
@@ -334,11 +334,12 @@ function voirCarte(id){
       g.fillStyle = '#ffffff'; qrOk = true;
     }
   } catch(e){ g.fillStyle = '#ffffff'; }
-  g.font = font(700, 56); g.fillText(m.nom.slice(0, qrOk ? 20 : 28), 56, 250);
-  g.font = font(500, 30); g.fillText('N° ' + m.num, 56, 304);
+  const LW = qrOk ? 640 : 900;
+  g.font = font(700, 56); g.fillText(m.nom.slice(0, 28), 56, 250, LW);
+  g.font = font(500, 30); g.fillText('N° ' + m.num, 56, 304, LW);
   g.globalAlpha = .85; g.font = font(500, 26);
-  g.fillText((m.role || 'Membre') + (m.adh ? '  ·  membre depuis le ' + dFr(m.adh) : ''), 56, 352);
-  if (a.mutuelle && m.fam){ const f = a.familles.find(x => x.id === m.fam); if (f) g.fillText('Famille : ' + f.nom.slice(0, 40), 56, 394); }
+  g.fillText((m.role || 'Membre') + (m.adh ? '  ·  membre depuis le ' + dFr(m.adh) : ''), 56, 352, LW);
+  if (a.mutuelle && m.fam){ const f = a.familles.find(x => x.id === m.fam); if (f) g.fillText('Famille : ' + f.nom.slice(0, 40), 56, 394, LW); }
   g.globalAlpha = 1;
   const ok = m.cotisant === false || s.reste <= 0;
   g.fillStyle = ok ? '#7fcf9d' : '#f08a76'; g.beginPath(); g.roundRect ? g.roundRect(56, 470, 420, 70, 35) : g.rect(56, 470, 420, 70); g.fill();
@@ -390,7 +391,7 @@ function rapport(a, mois){
 /* ================= ACTIONS ================= */
 const membreOpts = a => [...a.membres].sort((x,y) => x.nom.localeCompare(y.nom)).map(m => [m.id, m.nom]);
 const ACT = {
-  home(){ S.cur = null; save(); render(); },
+  home(){ window._qMembre = ''; S.cur = null; save(); render(); },
   newAsso(){ assoForm(); },
   editAsso(){ assoForm(A()); },
   exemple(){ exemple(); },
@@ -573,7 +574,7 @@ document.addEventListener('click', e => {
   if (!t) return;
   if (t.classList.contains('ov')){ if (e.target === t) closeModal(); return; }
   if (t.dataset.tab){ TAB = t.dataset.tab; render(); window.scrollTo(0,0); return; }
-  if (t.dataset.open){ S.cur = t.dataset.open; TAB = 'accueil'; save(); render(); return; }
+  if (t.dataset.open){ window._qMembre = ''; S.cur = t.dataset.open; TAB = 'accueil'; save(); render(); return; }
   if (t.dataset.carte){ voirCarte(t.dataset.carte); return; }
   if (t.dataset.carnet){ voirCarnet(t.dataset.carnet); return; }
   if (t.dataset.wave){ payerWave(t.dataset.wave); return; }
