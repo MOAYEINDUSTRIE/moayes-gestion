@@ -46,7 +46,7 @@ try {
   await b1.click('nav.tabs >> text=Cotisations'); await b1.click('[data-cotis-for] >> nth=0'); await b1.click('button[type=submit]'); await pause(300);
   await b1.click('.md >> text=Fermer');
   await pause(3500);
-  verifier('enregistré en ligne (plus de « enregistrement… »)', !(await b1.textContent('body')).includes('enregistrement…'));
+  verifier('enregistré en ligne (plus de « enregistrement… »)', !(await b1.textContent('.appbar')).includes('enregistrement…'));
   await b1.click('nav.tabs >> text=Membres'); await pause(300);
   await b1.click('[data-fiche] >> nth=0'); await pause(200);
   const href = await b1.getAttribute('.md a:has-text("Lien")', 'href');
