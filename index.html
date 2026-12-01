@@ -259,7 +259,7 @@ label.f{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-b
    charges, ajustements). Aucun solde saisi à la main.
    Format de données identique aux sauvegardes V30.
    ========================================================= */
-const VERSION = 'V2.19';
+const VERSION = 'V2.20';
 const LS_DATA = 'moayes_v2_data', LS_CFG = 'moayes_v2_cfg', LS_PIN = 'moayes_v2_pins', LS_TS = 'moayes_v2_ts';
 const FIREBASE_CONFIG = {
   apiKey:"AIzaSyCFIEAfd7ssJHbUWUYjCCqcgQ5HmUh9XFI", authDomain:"moayes-industrie.firebaseapp.com",
@@ -545,7 +545,7 @@ function cardTables(root){
 
 /* ---------- modales & toasts ---------- */
 function modal(html){ $('#layer').innerHTML = `<div class="ov" onclick="if(event.target===this)closeModal()"><div class="md">${html}</div></div>`; }
-function closeModal(){ $('#layer').innerHTML = ''; }
+function closeModal(){ $('#layer').innerHTML = ''; if (!USER && typeof loginScreen === 'function') loginScreen(); }
 let toastT; function toast(m){ clearTimeout(toastT); let t = $('.toast'); if (!t){ t = document.createElement('div'); t.className='toast'; document.body.appendChild(t); } t.textContent = m; t.style.display='block'; toastT = setTimeout(() => t.style.display='none', 2600); }
 function confirmBox(msg, onYes, yesLabel){
   window._cy = onYes;
@@ -2219,7 +2219,7 @@ async function fbConnexion(){
     _fbSessionP = Promise.resolve(_auth.currentUser);
     closeModal(); toast('🔐 Connecté : ' + e);
     FB_ERR = null; REMOTE_SEEN = false; LISTEN_PATH = ''; if (CFG.fbAuto) fbListen();
-    render();
+    if (USER) render(); else { refreshPins(); toast('🔐 Connecté : tapez maintenant votre code'); }
   } catch(err){ fbCompte(fbAuthErr(err)); const i = $('#fb_e'); if (i) i.value = e; }
 }
 async function fbOubli(){
@@ -2396,7 +2396,8 @@ function loginScreen(){
     <div class="seg" id="roles" style="margin-bottom:14px">${Object.entries(ROLES).map(([k,r],i) => `<button class="${i?'':'on'}" onclick="window._role='${k}';[...this.parentNode.children].forEach(b=>b.classList.remove('on'));this.classList.add('on');$('#pin').focus()">${r.name}</button>`).join('')}</div>
     <input class="inp pin" id="pin" type="password" inputmode="numeric" maxlength="8" placeholder="••••" onkeydown="if(event.key==='Enter')doLogin()">
     <button class="btn p big" style="margin-top:12px" onclick="doLogin()">Entrer</button>
-    <p class="small muted" id="lerr" style="margin-top:10px"></p></div></div>`;
+    <p class="small muted" id="lerr" style="margin-top:10px"></p>
+    ${fbCompteTxt() ? '' : `<button class="btn sm" style="margin-top:6px" onclick="fbCompte()">🔐 Se connecter au compte de l'entreprise</button>`}</div></div>`;
   window._role = 'admin';
   setTimeout(() => { const e = $('#pin'); if (e) e.focus(); }, 50);
 }
