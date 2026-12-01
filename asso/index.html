@@ -600,7 +600,7 @@ function boot(){
   if (!CLOUD){ render(); return; }
   try { firebase.initializeApp(EMU ? {...FB_CONFIG, projectId:'demo-assomoaye', apiKey:'demo-key'} : FB_CONFIG); } catch(e){}
   AUTH = firebase.auth(); DB = firebase.firestore();
-  if (EMU){ AUTH.useEmulator('http://127.0.0.1:9099'); DB.useEmulator('127.0.0.1', 8080); }
+  if (EMU){ AUTH.useEmulator('http://127.0.0.1:9099', {disableWarnings:true}); DB.useEmulator('127.0.0.1', 8080); }
   else DB.enablePersistence({synchronizeTabs:true}).catch(() => {});
   const h = location.hash.match(/^#carte-([a-z0-9]{4,20})-([A-Za-z0-9-]{6,60})$/);
   if (h){ ouvrirEspaceMembre(h[1], h[2]); return; }
