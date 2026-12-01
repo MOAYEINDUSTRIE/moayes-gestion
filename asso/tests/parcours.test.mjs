@@ -10,6 +10,7 @@ const CAP = new URL('./captures/', import.meta.url).pathname; mkdirSync(CAP, { r
 let ok = 0, ko = 0;
 function verifier(nom, cond, detail = '') { if (cond) { ok++; console.log('OK   ', nom); } else { ko++; console.log('ÉCHEC', nom, detail); } }
 const pause = ms => new Promise(r => setTimeout(r, ms));
+let ETAPE = '', PAGES = [];
 
 async function confirmerMail(email) {
   const r = await fetch('http://127.0.0.1:9099/emulator/v1/projects/demo-assomoaye/oobCodes').then(r => r.json());
@@ -19,7 +20,8 @@ async function confirmerMail(email) {
 }
 async function nouvellePage(browser, vp) {
   const ctx = await browser.newContext({ viewport: vp });
-  const page = await ctx.newPage(); page.erreurs = [];
+  const page = await ctx.newPage(); page.erreurs = []; PAGES.push(page);
+  for (const f of ['click', 'fill', 'goto', 'waitForSelector']) { const o = page[f].bind(page); page[f] = (...a) => { ETAPE = f + ' ' + String(a[0]).slice(0, 80); return o(...a); }; }
   page.on('pageerror', e => page.erreurs.push(String(e)));
   page.on('console', m => { if (m.type() === 'error' && !/favicon|404/.test(m.text())) page.erreurs.push('console: ' + m.text()); });
   return page;
@@ -94,7 +96,10 @@ try {
   verifier('la secrétaire ne voit pas « Ajouter une adresse »', !(await b2.isVisible('text=+ Ajouter une adresse')));
 
   for (const [n, p] of [['trésorier', b1], ['membre', m], ['intrus', intrus], ['secrétaire', b2]]) verifier('aucune erreur JavaScript : ' + n, p.erreurs.length === 0, p.erreurs.join(' | '));
-} catch (e) { ko++; console.log('ÉCHEC parcours interrompu :', e.message); }
+} catch (e) {
+  ko++; console.log('ÉCHEC parcours interrompu à l\'étape « ' + ETAPE + ' » :', e.message.split('\n')[0]);
+  for (const [i, p] of PAGES.entries()) { try { await p.screenshot({ path: CAP + 'erreur-page' + i + '.png', fullPage: true }); console.log('  page ' + i + ' :', (await p.textContent('body')).replace(/\s+/g, ' ').slice(0, 300), '| erreurs :', p.erreurs.join(' | ')); } catch (x) {} }
+}
 await browser.close();
 console.log(`\nParcours : ${ok} réussis, ${ko} en échec`);
 process.exit(ko ? 1 : 0);
