@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ASSOMOAYE</title>
+<meta name="theme-color" content="#13505b">
+<meta name="application-name" content="ASSOMOAYE">
+<meta name="apple-mobile-web-app-title" content="ASSOMOAYE">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -28,7 +34,8 @@ header.top .row1{display:flex;align-items:center;gap:12px;justify-content:space-
 .asso-name{font-family:var(--head);font-weight:700;font-size:clamp(22px,4.5vw,32px);margin-top:4px}
 .asso-sub{opacity:.85;font-size:14px}
 nav.tabs{display:flex;gap:4px;overflow-x:auto;margin-top:14px;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)}
-@media(min-width:1000px){nav.tabs{-webkit-mask-image:none;mask-image:none}}
+@media(min-width:700px){nav.tabs{flex-wrap:wrap;overflow-x:visible;-webkit-mask-image:none;mask-image:none}}
+.hbtns{display:flex;gap:8px;flex-wrap:wrap}
 nav.tabs button{flex:none;background:none;border:0;color:var(--pri-ink);opacity:.75;font:600 15px Inter;padding:12px 14px;border-bottom:3px solid transparent;cursor:pointer;min-height:44px}
 nav.tabs button.on{opacity:1;border-bottom-color:#fff}
 main{padding:22px 0 60px}
@@ -93,7 +100,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 {
 /* ================= DONNÉES (version d'essai : stockées sur cet appareil) ================= */
 const KEY = 'assopro_v1';
-const VERSION = 'V2.1';
+const VERSION = 'V2.2';
 let S = load();
 let TAB = 'accueil';
 function genCode(){ const A = 'abcdefghijkmnpqrstuvwxyz23456789', b = new Uint8Array(16); try { crypto.getRandomValues(b); } catch(e){ for (let i = 0; i < 16; i++) b[i] = Math.floor(Math.random()*256); } return Array.from(b, x => A[x % 32]).join(''); }
@@ -103,8 +110,8 @@ function norm(a){
   const arr = v => Array.isArray(v) ? v.filter(x => x && typeof x === 'object') : [];
   const fixId = x => { if (!okId(x.id)) x.id = uid(); return x; };
   const fixDate = x => { if (!okDate(x.date)) x.date = today(); return x; };
-  fixId(a); a.nom = String(a.nom || 'Association'); a.cot = num(a.cot); if (!/^\d{4}-\d{2}$/.test(String(a.debut))) a.debut = today().slice(0,7);
-  a.membres = arr(a.membres).map(fixId).map(m => { m.nom = String(m.nom || 'Membre'); if (m.adh && !okDate(m.adh)) m.adh = ''; if (!/^[a-z0-9]{16}$/.test(String(m.code || ''))) m.code = genCode(); if (m.cotisant === undefined) m.cotisant = true; m.cotisant = !!m.cotisant; if (m.chef && !okId(m.chef)) m.chef = ''; if (m.fam && !okId(m.fam)) m.fam = ''; return m; });
+  fixId(a); a.nom = String(a.nom || 'Association'); a.cot = num(a.cot); a.droitAdh = Math.max(0, num(a.droitAdh)); if (!/^\d{4}-\d{2}$/.test(String(a.debut))) a.debut = today().slice(0,7);
+  a.membres = arr(a.membres).map(fixId).map(m => { m.nom = String(m.nom || 'Membre'); if (m.adh && !okDate(m.adh)) m.adh = ''; if (!/^[a-z0-9]{16}$/.test(String(m.code || ''))) m.code = genCode(); if (m.cotisant === undefined) m.cotisant = true; m.cotisant = !!m.cotisant; if (!['regle','dispense'].includes(m.adhStat)) m.adhStat = ''; if (m.chef && !okId(m.chef)) m.chef = ''; if (m.fam && !okId(m.fam)) m.fam = ''; return m; });
   a.familles = arr(a.familles).map(fixId).map(f => { f.nom = String(f.nom || 'Famille'); return f; });
   a.docs = a.docs && typeof a.docs === 'object' ? a.docs : {}; a.docs.statuts = String(a.docs.statuts || ''); a.docs.reglement = String(a.docs.reglement || '');
   a.mutuelle = !!a.mutuelle;
@@ -113,7 +120,7 @@ function norm(a){
   a.membres.forEach(m => { const c = m.chef && a.membres.find(x => x.id === m.chef); if (!c || c.chef || c.id === m.id) m.chef = ''; });
   if (a.docs.maj && !okDate(a.docs.maj)) a.docs.maj = '';
   numeroter(a);
-  a.cotis = arr(a.cotis).map(fixId).map(fixDate); a.ops = arr(a.ops).map(fixId).map(fixDate).map(o => { if (o.type !== 'in') o.type = 'out'; return o; });
+  a.cotis = arr(a.cotis).map(fixId).map(fixDate).map(c => { if (c.objet !== 'adh') delete c.objet; return c; }); a.ops = arr(a.ops).map(fixId).map(fixDate).map(o => { if (o.type !== 'in') o.type = 'out'; return o; });
   a.evs = arr(a.evs).map(fixId).map(fixDate).map(e => { e.titre = String(e.titre || 'Événement'); e.contribs = arr(e.contribs).map(fixId).map(fixDate); return e; });
   a.reunions = arr(a.reunions).map(fixId).map(fixDate).map(r => { r.presents = Array.isArray(r.presents) ? r.presents.filter(okId) : []; return r; });
   return a;
@@ -150,15 +157,27 @@ function soldeCaisse(a){
        + sum(actifs(a.ops).filter(o => o.type === 'in'), o => num(o.montant))
        - sum(actifs(a.ops).filter(o => o.type === 'out'), o => num(o.montant));
 }
+const estAdh = c => c.objet === 'adh';
+const cap = t => String(t || '').charAt(0).toUpperCase() + String(t || '').slice(1);
+const libObjet = c => estAdh(c) ? "Droit d'adhésion" : 'Cotisation';
+function adhDue(a, m){ return num(a.droitAdh) > 0 && m.cotisant !== false && !m.adhStat ? num(a.droitAdh) : 0; }
 function situation(a, m){
   const debut = Math.max(mIdx(a.debut), mIdx(m.adh || a.debut)), now = mIdx(today());
   const mois = now >= debut ? now - debut + 1 : 0;
-  const du = m.cotisant === false ? 0 : mois * num(a.cot), paye = sum(actifs(a.cotis).filter(c => c.mid === m.id), c => num(c.montant));
-  return {mois, du, paye, reste: du - paye};
+  const mine = actifs(a.cotis).filter(c => c.mid === m.id);
+  const du = m.cotisant === false ? 0 : mois * num(a.cot), paye = sum(mine.filter(c => !estAdh(c)), c => num(c.montant));
+  const adhDu = adhDue(a, m), adhPaye = sum(mine.filter(estAdh), c => num(c.montant)), adhReste = Math.max(0, adhDu - adhPaye);
+  return {mois, du, paye, adhDu, adhPaye, adhReste, cotReste: du - paye, reste: du - paye + adhDu - adhPaye};
+}
+function adhTexte(a, m, s){
+  if (!(num(a.droitAdh) > 0) || m.cotisant === false) return '';
+  if (m.adhStat === 'dispense') return "Droit d'adhésion : dispensé";
+  if (m.adhStat === 'regle') return "Droit d'adhésion : réglé";
+  return s.adhReste > 0 ? `Droit d'adhésion : ${F(s.adhReste)} à payer` + (s.adhPaye > 0 ? ` (${F(s.adhPaye)} versés)` : '') : "Droit d'adhésion : payé";
 }
 function journal(a){
   const L = [];
-  a.cotis.forEach(c => L.push({date:c.date, lib:'Cotisation — ' + mem(c.mid).nom, montant:num(c.montant), sens:1, annule:c.annule, kind:'cotis', id:c.id}));
+  a.cotis.forEach(c => L.push({date:c.date, lib:libObjet(c) + ' — ' + mem(c.mid).nom, montant:num(c.montant), sens:1, annule:c.annule, kind:'cotis', id:c.id}));
   a.evs.forEach(e => e.contribs.forEach(c => L.push({date:c.date, lib:e.titre + ' — ' + mem(c.mid).nom, montant:num(c.montant), sens:1, annule:c.annule, kind:'contrib', id:c.id, ev:e.id})));
   a.ops.forEach(o => L.push({date:o.date, lib:o.lib + (o.cat ? ' · ' + o.cat : ''), montant:num(o.montant), sens:o.type === 'in' ? 1 : -1, annule:o.annule, kind:'op', id:o.id}));
   return L.sort((x,y) => (y.date||'').localeCompare(x.date||''));
@@ -189,13 +208,14 @@ function signature(a){ return `\n\nCordialement,\nLe bureau — ${a.nom}`; }
 /* ================= MESSAGES WHATSAPP ================= */
 function msgRecu(a, m, montant, date, quoi){
   const s = situation(a, m);
-  const etat = s.reste > 0 ? `Il vous reste ${F(s.reste)} de cotisations à régler.` : s.reste < 0 ? `Vous avez ${F(-s.reste)} d'avance sur vos cotisations.` : `Vous êtes à jour de vos cotisations.`;
-  return `Bonjour ${m.nom},\n\nNous accusons réception de votre ${quoi} de ${F(montant)} du ${dFr(date)}.\n${quoi === 'cotisation' ? etat : ''}\nMerci pour votre engagement.${signature(a)}`.replace('\n\nMerci','\nMerci');
+  const etat = s.reste > 0 ? `Il vous reste ${F(s.reste)} à régler${s.adhReste > 0 ? `, dont ${F(s.adhReste)} de droit d'adhésion` : ''}.` : s.reste < 0 ? `Vous avez ${F(-s.reste)} d'avance sur vos cotisations.` : `Vous êtes à jour de vos cotisations.`;
+  return `Bonjour ${m.nom},\n\nNous accusons réception de votre ${quoi} de ${F(montant)} du ${dFr(date)}.\n${quoi === 'cotisation' || quoi === "droit d'adhésion" ? etat : ''}\nMerci pour votre engagement.${signature(a)}`.replace('\n\nMerci','\nMerci');
 }
 function msgRelance(a, m){
   const s = situation(a, m);
   if (s.reste <= 0) return `Bonjour ${m.nom},\n\nNous vous confirmons que vous êtes à jour de vos cotisations au ${dFr(today())}. Merci pour votre fidélité.${signature(a)}`;
-  return `Bonjour ${m.nom},\n\nÀ la date du ${dFr(today())}, il reste ${F(s.reste)} de cotisations à régler (${F(num(a.cot))} par mois).\nNous vous remercions de bien vouloir vous mettre à jour.${a.wave && a.wave.num ? `\n\nPaiement par Wave au ${a.wave.num}${a.wave.nom ? ' (' + a.wave.nom + ')' : ''}, en indiquant votre numéro de membre ${m.num}.` : ''}${signature(a)}`;
+  const det = s.adhReste > 0 ? (s.reste - s.adhReste > 0 ? `${F(s.reste - s.adhReste)} de cotisations (${F(num(a.cot))} par mois) et ${F(s.adhReste)} de droit d'adhésion, soit ${F(s.reste)} au total` : `${F(s.adhReste)} de droit d'adhésion`) : `${F(s.reste)} de cotisations (${F(num(a.cot))} par mois)`;
+  return `Bonjour ${m.nom},\n\nÀ la date du ${dFr(today())}, il reste ${det} à régler.\nNous vous remercions de bien vouloir vous mettre à jour.${a.wave && a.wave.num ? `\n\nPaiement par Wave au ${a.wave.num}${a.wave.nom ? ' (' + a.wave.nom + ')' : ''}, en indiquant votre numéro de membre ${m.num}.` : ''}${signature(a)}`;
 }
 
 /* ================= ÉCRANS ================= */
@@ -205,7 +225,7 @@ function render(){
   const app = document.getElementById('app');
   const a = A();
   if (!a){ app.innerHTML = homeView(); return; }
-  app.innerHTML = `<header class="top"><div class="wrap"><div class="row1"><div><div class="brand">ASSOMOAYE</div><div class="asso-name">${esc(a.nom)}</div><div class="asso-sub">${esc([a.sigle, a.ville].filter(Boolean).join(' · '))}${a.president ? ' · Président : ' + esc(a.president) : ''}</div></div><button class="btn sm ghost" style="color:#fff;border-color:rgba(255,255,255,.4)" data-act="home">Mes associations</button></div>
+  app.innerHTML = `<header class="top"><div class="wrap"><div class="row1"><div><div class="brand">ASSOMOAYE</div><div class="asso-name">${esc(a.nom)}</div><div class="asso-sub">${esc([a.sigle, a.ville].filter(Boolean).join(' · '))}${a.president ? ' · Président : ' + esc(a.president) : ''}</div></div><div class="hbtns"><button class="btn sm ghost" style="color:#fff;border-color:rgba(255,255,255,.4)" data-tab="reglages">⚙ Réglages</button><button class="btn sm ghost" style="color:#fff;border-color:rgba(255,255,255,.4)" data-act="home">Mes associations</button></div></div>
   <nav class="tabs" aria-label="Rubriques">${TABS.filter(([k]) => k !== 'familles' || a.mutuelle).map(([k,l]) => `<button data-tab="${k}" class="${TAB === k ? 'on' : ''}">${l}</button>`).join('')}</nav></div></header>
   <main><div class="wrap">${CLOUD ? bandeauEnLigne() : `<div class="demo">Version d'essai : les données restent sur cet appareil.</div>`}${VIEWS[TAB](a)}</div></main>`;
 }
@@ -224,27 +244,27 @@ const VIEWS = {
     const ajour = sit.filter(x => x.s.reste <= 0).length, retard = sit.filter(x => x.s.reste > 0);
     const pct = C.length ? Math.round(ajour / C.length * 100) : 0;
     const mois = today().slice(0,7);
-    const coMois = sum(actifs(a.cotis).filter(c => (c.date||'').startsWith(mois)), c => num(c.montant));
+    const coMois = sum(actifs(a.cotis).filter(c => !estAdh(c) && (c.date||'').startsWith(mois)), c => num(c.montant));
     const attendu = C.length * num(a.cot);
     const J = journal(a).filter(x => !x.annule).slice(0,5);
     return `<section class="hero"><div><div class="lbl">Solde de la caisse</div><div class="big">${F(soldeCaisse(a))}</div>
       <div class="lbl" style="margin-top:14px">Cotisants à jour : <b>${ajour} sur ${C.length}</b></div><div class="meter" aria-hidden="true"><i style="width:${pct}%"></i></div>
       <div class="lbl">${retard.length ? retard.length + ' membre' + (retard.length > 1 ? 's' : '') + ' en retard, pour ' + F(sum(retard, x => x.s.reste)) : 'Tout le monde est à jour.'}</div></div>
-      <div class="kpis"><div class="kpi"><span class="lbl">Cotisations de ${MOIS[new Date().getMonth()]}</span><b>${F(coMois)}</b></div><div class="kpi"><span class="lbl">Attendu par mois</span><b>${F(attendu)}</b></div><div class="kpi"><span class="lbl">Cotisation</span><b>${F(num(a.cot))}</b></div><div class="kpi"><span class="lbl">Événements</span><b>${a.evs.length}</b></div></div></section>
+      <div class="kpis"><div class="kpi"><span class="lbl">Cotisations de ${MOIS[new Date().getMonth()]}</span><b>${F(coMois)}</b></div><div class="kpi"><span class="lbl">Attendu par mois</span><b>${F(attendu)}</b></div><div class="kpi"><span class="lbl">Cotisation</span><b>${F(num(a.cot))}</b></div>${num(a.droitAdh) > 0 ? `<div class="kpi"><span class="lbl">Droits d'adhésion à recevoir</span><b>${F(sum(sit, x => x.s.adhReste))}</b></div>` : `<div class="kpi"><span class="lbl">Événements</span><b>${a.evs.length}</b></div>`}</div></section>
       <div class="grid"><div class="card"><div class="bar"><h3>À relancer</h3><button class="btn sm" data-tab="cotisations">Voir tout</button></div>${retard.length ? `<div class="list">${retard.sort((x,y) => y.s.reste - x.s.reste).slice(0,5).map(x => `<div class="item"><div><div class="t">${esc(x.m.nom)}</div><div class="s">${esc(x.m.lieu || '')}</div></div><div class="actions"><span class="amt out">${F(x.s.reste)}</span>${x.m.tel ? `<a class="btn sm" target="_blank" rel="noopener" href="${waLink(x.m.tel, msgRelance(a, x.m))}">Relancer</a>` : ''}</div></div>`).join('')}</div>` : `<div class="empty">Personne à relancer.</div>`}</div>
       <div class="card"><div class="bar"><h3>Derniers mouvements</h3><button class="btn sm" data-tab="caisse">Caisse</button></div>${J.length ? `<div class="list">${J.map(x => `<div class="item"><div><div class="t">${esc(x.lib)}</div><div class="s">${dFr(x.date)}</div></div><span class="amt ${x.sens > 0 ? 'in' : 'out'}">${x.sens > 0 ? '+' : '−'} ${F(x.montant)}</span></div>`).join('')}</div>` : `<div class="empty">Aucun mouvement.</div>`}</div></div>`;
   },
   membres(a){
     return `<div class="bar"><h2>Membres (${a.membres.length})</h2><button class="btn p" data-act="newMembre">+ Ajouter un membre</button></div>
-    <div class="card">${a.membres.length ? `<div class="list">${[...a.membres].sort((x,y) => x.nom.localeCompare(y.nom)).map(m => { const s = situation(a, m); return `<div class="item"><div><div class="t">${esc(m.nom)} ${m.role && m.role !== 'Membre' ? `<span class="tag mute">${esc(m.role)}</span>` : ''}</div><div class="s">N° ${esc(m.num)}${m.tel || m.lieu ? ' · ' : ''}${esc([m.tel, m.lieu].filter(Boolean).join(' · '))}${m.adh ? ' · depuis ' + dFr(m.adh) : ''}${m.cotisant === false ? ' · non cotisant' : ''}</div></div><div class="actions">${m.cotisant === false ? `<span class="tag mute">Non cotisant</span>` : s.reste > 0 ? `<span class="tag bad">Doit ${F(s.reste)}</span>` : `<span class="tag ok">À jour</span>`}<button class="btn sm" data-carte="${m.id}">Carte</button><button class="btn sm" data-carnet="${m.id}">Carnet</button>${CLOUD && m.tel && a.cartesPub.includes(cleCarte(m)) ? `<a class="btn sm" target="_blank" rel="noopener" href="${waLink(m.tel, msgLien(a, m))}">Lien</a>` : ''}<button class="btn sm" data-edit-membre="${m.id}">Modifier</button></div></div>`; }).join('')}</div>` : `<div class="empty">Ajoutez les membres de l'association.</div>`}</div>`;
+    <div class="card">${a.membres.length ? `<div class="list">${[...a.membres].sort((x,y) => x.nom.localeCompare(y.nom)).map(m => { const s = situation(a, m); return `<div class="item"><div><div class="t">${esc(m.nom)} ${m.role && m.role !== 'Membre' ? `<span class="tag mute">${esc(m.role)}</span>` : ''}</div><div class="s">N° ${esc(m.num)}${m.tel || m.lieu ? ' · ' : ''}${esc([m.tel, m.lieu].filter(Boolean).join(' · '))}${m.adh ? ' · depuis ' + dFr(m.adh) : ''}${m.cotisant === false ? ' · non cotisant' : ''}${adhTexte(a, m, s) ? ' · ' + adhTexte(a, m, s) : ''}</div></div><div class="actions">${m.cotisant === false ? `<span class="tag mute">Non cotisant</span>` : s.reste > 0 ? `<span class="tag bad">Doit ${F(s.reste)}</span>` : `<span class="tag ok">À jour</span>`}<button class="btn sm" data-carte="${m.id}">Carte</button><button class="btn sm" data-carnet="${m.id}">Carnet</button>${CLOUD && m.tel && a.cartesPub.includes(cleCarte(m)) ? `<a class="btn sm" target="_blank" rel="noopener" href="${waLink(m.tel, msgLien(a, m))}">Lien</a>` : ''}<button class="btn sm" data-edit-membre="${m.id}">Modifier</button></div></div>`; }).join('')}</div>` : `<div class="empty">Ajoutez les membres de l'association.</div>`}</div>`;
   },
   cotisations(a){
     const sit = a.membres.map(m => ({m, s:situation(a, m)})).sort((x,y) => y.s.reste - x.s.reste);
     const C = [...a.cotis].sort((x,y) => (y.date||'').localeCompare(x.date||'')).slice(0,40);
     return `<div class="bar"><h2>Cotisations</h2><button class="btn p" data-act="newCotis">+ Enregistrer une cotisation</button></div>
-    <p class="lbl" style="margin-top:-6px">${F(num(a.cot))} par mois, depuis ${moisFr(a.debut)}. Le reste dû est calculé mois par mois depuis l'adhésion de chaque membre.</p>
-    <div class="grid"><div class="card"><h3>Situation des membres</h3>${sit.length ? `<div class="list">${sit.map(x => `<div class="item"><div><div class="t">${esc(x.m.nom)}</div><div class="s">Payé ${F(x.s.paye)} sur ${F(x.s.du)} (${x.s.mois} mois)</div></div><div class="actions">${x.s.reste > 0 ? `<span class="tag bad">Doit ${F(x.s.reste)}</span>` : `<span class="tag ok">${x.s.reste < 0 ? 'Avance ' + F(-x.s.reste) : 'À jour'}</span>`}${x.m.tel ? `<a class="btn sm" target="_blank" rel="noopener" href="${waLink(x.m.tel, msgRelance(a, x.m))}">${x.s.reste > 0 ? 'Relancer' : 'Message'}</a>` : ''}<button class="btn sm p" data-cotis-for="${x.m.id}">Payer</button></div></div>`).join('')}</div>` : `<div class="empty">Ajoutez d'abord des membres.</div>`}</div>
-    <div class="card"><h3>Derniers paiements</h3>${C.length ? `<div class="list">${C.map(c => `<div class="item ${c.annule ? 'void' : ''}"><div><div class="t">${esc(mem(c.mid).nom)}</div><div class="s">${dFr(c.date)}${c.mode ? ' · ' + esc(c.mode) : ''}${c.note ? ' · ' + esc(c.note) : ''}${c.annule ? ' · annulé : ' + esc(c.annule) : ''}</div></div><div class="actions"><span class="amt in">${F(num(c.montant))}</span>${!c.annule ? `${mem(c.mid).tel ? `<a class="btn sm" target="_blank" rel="noopener" href="${waLink(mem(c.mid).tel, msgRecu(a, mem(c.mid), num(c.montant), c.date, 'cotisation'))}">Reçu</a>` : ''}<button class="btn sm ghost" data-annule="cotis:${c.id}">Annuler</button>` : ''}</div></div>`).join('')}</div>` : `<div class="empty">Aucun paiement enregistré.</div>`}</div></div>`;
+    <p class="lbl" style="margin-top:-6px">${F(num(a.cot))} par mois, depuis ${moisFr(a.debut)}.${num(a.droitAdh) > 0 ? ` Droit d'adhésion : ${F(num(a.droitAdh))}, payé une seule fois.` : ''} Le reste dû est calculé mois par mois depuis l'adhésion de chaque membre.</p>
+    <div class="grid"><div class="card"><h3>Situation des membres</h3>${sit.length ? `<div class="list">${sit.map(x => `<div class="item"><div><div class="t">${esc(x.m.nom)}</div><div class="s">Payé ${F(x.s.paye)} sur ${F(x.s.du)} (${x.s.mois} mois)${adhTexte(a, x.m, x.s) ? ' · ' + adhTexte(a, x.m, x.s) : ''}</div></div><div class="actions">${x.s.reste > 0 ? `<span class="tag bad">Doit ${F(x.s.reste)}</span>` : `<span class="tag ok">${x.s.reste < 0 ? 'Avance ' + F(-x.s.reste) : 'À jour'}</span>`}${x.m.tel ? `<a class="btn sm" target="_blank" rel="noopener" href="${waLink(x.m.tel, msgRelance(a, x.m))}">${x.s.reste > 0 ? 'Relancer' : 'Message'}</a>` : ''}<button class="btn sm p" data-cotis-for="${x.m.id}">Payer</button></div></div>`).join('')}</div>` : `<div class="empty">Ajoutez d'abord des membres.</div>`}</div>
+    <div class="card"><h3>Derniers paiements</h3>${C.length ? `<div class="list">${C.map(c => `<div class="item ${c.annule ? 'void' : ''}"><div><div class="t">${esc(mem(c.mid).nom)}</div><div class="s">${estAdh(c) ? "Droit d'adhésion · " : ''}${dFr(c.date)}${c.mode ? ' · ' + esc(c.mode) : ''}${c.note ? ' · ' + esc(c.note) : ''}${c.annule ? ' · annulé : ' + esc(c.annule) : ''}</div></div><div class="actions"><span class="amt in">${F(num(c.montant))}</span>${!c.annule ? `${mem(c.mid).tel ? `<a class="btn sm" target="_blank" rel="noopener" href="${waLink(mem(c.mid).tel, msgRecu(a, mem(c.mid), num(c.montant), c.date, estAdh(c) ? "droit d'adhésion" : 'cotisation'))}">Reçu</a>` : ''}<button class="btn sm ghost" data-annule="cotis:${c.id}">Annuler</button>` : ''}</div></div>`).join('')}</div>` : `<div class="empty">Aucun paiement enregistré.</div>`}</div></div>`;
   },
   caisse(a){
     const J = journal(a), E = sum(J.filter(x => !x.annule && x.sens > 0), x => x.montant), D = sum(J.filter(x => !x.annule && x.sens < 0), x => x.montant);
@@ -295,7 +315,7 @@ const VIEWS = {
   },
   reglages(a){
     return `<div class="grid"><div class="card"><h3>Paiement par Wave</h3><p class="lbl">Numéro Wave du trésorier et son code QR : les membres paient en le scannant, puis préviennent le trésorier, qui enregistre le paiement.</p>${a.wave.qr ? `<img src="${a.wave.qr}" alt="Code QR Wave" style="width:140px;border-radius:10px;display:block;margin:8px 0">` : ''}<div class="lbl">${a.wave.num ? 'Wave : <b>' + esc(a.wave.num) + '</b>' + (a.wave.nom ? ' · ' + esc(a.wave.nom) : '') : 'Pas encore configuré'}</div><div class="actions" style="justify-content:flex-start;margin-top:10px"><button class="btn" data-act="waveForm">Numéro Wave</button><label class="btn" for="waveQr" style="display:inline-flex;align-items:center">${a.wave.qr ? 'Changer le QR' : 'Ajouter le QR Wave'}</label><input type="file" id="waveQr" accept="image/*" style="display:none"></div></div>
-    <div class="card"><h3>L'association</h3><p class="lbl">Nom, sigle, ville, président, cotisation mensuelle.</p><button class="btn" data-act="editAsso">Modifier les informations</button></div>
+    <div class="card"><h3>L'association</h3><p class="lbl">Nom, sigle, ville, président, cotisation mensuelle et droit d'adhésion.</p><p class="lbl">Cotisation : <b>${F(num(a.cot))}</b> par mois · Droit d'adhésion : <b>${num(a.droitAdh) > 0 ? F(num(a.droitAdh)) : 'aucun'}</b></p><button class="btn" data-act="editAsso">Modifier les informations</button></div>
     ${CLOUD ? reglagesBureau(a) : ''}
     <div class="card"><h3>Mutuelle et filiation</h3><p class="lbl">Active la rubrique Familles : grandes familles, ménages et nombre de personnes par famille.</p><label class="chk" style="border:0"><input type="checkbox" id="optMut" ${a.mutuelle ? 'checked' : ''}> Gérer les familles</label></div>
     <div class="card"><h3>Sauvegarde</h3><p class="lbl">Copiez vos données pour les garder ou les transférer sur un autre appareil.</p><div class="actions" style="justify-content:flex-start"><button class="btn" data-act="export">Copier la sauvegarde</button><button class="btn" data-act="import">Restaurer</button></div></div>
@@ -305,7 +325,7 @@ const VIEWS = {
 
 function carnet(a, m){
   const debut = Math.max(mIdx(a.debut), mIdx(m.adh || a.debut)), now = mIdx(today()), cot = num(a.cot);
-  let reste = sum(actifs(a.cotis).filter(c => c.mid === m.id), c => num(c.montant));
+  let reste = sum(actifs(a.cotis).filter(c => c.mid === m.id && !estAdh(c)), c => num(c.montant));
   const L = [];
   for (let i = debut; i <= now; i++){ const k = Math.floor(i/12) + '-' + String(i%12 + 1).padStart(2,'0'); const p = Math.min(cot, Math.max(0, reste)); reste -= cot; L.push({k, p, ok: p >= cot}); }
   return {mois:L, avance: Math.max(0, reste)};
@@ -315,11 +335,12 @@ function voirCarnet(id){
   const c = carnet(a, m), s = situation(a, m);
   const P = actifs(a.cotis).filter(x => x.mid === m.id).sort((x,y) => (y.date||'').localeCompare(x.date||''));
   const E = a.evs.flatMap(e => actifs(e.contribs).filter(x => x.mid === m.id).map(x => ({...x, titre:e.titre})));
-  const texte = `*${a.nom}* — Carnet de cotisation\n${m.nom} (N° ${m.num})\n\n` + (m.cotisant === false ? 'Membre non cotisant.' : c.mois.map(x => `${x.ok ? '✅' : x.p > 0 ? '🟠' : '❌'} ${moisFr(x.k)} : ${F(x.p)} / ${F(num(a.cot))}`).join('\n') + `\n\nTotal versé : ${F(s.paye)}\n${s.reste > 0 ? 'Reste à payer : ' + F(s.reste) : s.reste < 0 ? 'Avance : ' + F(-s.reste) : 'À jour'}`) + signature(a);
+  const texte = `*${a.nom}* — Carnet de cotisation\n${m.nom} (N° ${m.num})\n\n` + (m.cotisant === false ? 'Membre non cotisant.' : c.mois.map(x => `${x.ok ? '✅' : x.p > 0 ? '🟠' : '❌'} ${moisFr(x.k)} : ${F(x.p)} / ${F(num(a.cot))}`).join('\n') + `\n\nTotal versé : ${F(s.paye)}${adhTexte(a, m, s) ? '\n' + adhTexte(a, m, s) : ''}\n${s.reste > 0 ? 'Reste à payer : ' + F(s.reste) : s.reste < 0 ? 'Avance : ' + F(-s.reste) : 'À jour'}`) + signature(a);
   modal(`<h2>Carnet de cotisation</h2><p><b>${esc(m.nom)}</b> · N° ${esc(m.num)}</p>
   ${m.cotisant === false ? '<p class="lbl">Membre non cotisant (personne à charge).</p>' : `<div class="list">${c.mois.slice().reverse().map(x => `<div class="item"><span>${moisFr(x.k)}</span><span class="tag ${x.ok ? 'ok' : x.p > 0 ? 'mute' : 'bad'}">${x.ok ? 'Payé' : x.p > 0 ? 'Partiel ' + F(x.p) : 'Non payé'}</span></div>`).join('') || '<div class="empty">Aucun mois dû pour le moment.</div>'}</div>
-  <p class="lbl">Total versé : <b>${F(s.paye)}</b> · ${s.reste > 0 ? 'Reste à payer : <b>' + F(s.reste) + '</b>' : s.reste < 0 ? 'Avance : <b>' + F(-s.reste) + '</b>' : 'À jour'}</p>`}
-  ${P.length ? `<h3 style="margin-top:14px">Versements</h3><div class="list">${P.map(x => `<div class="item"><span>${dFr(x.date)}${x.note ? ' · ' + esc(x.note) : ''}</span><span class="amt in">${F(num(x.montant))}</span></div>`).join('')}</div>` : ''}
+  ${adhTexte(a, m, s) ? `<div class="item"><span>${esc(adhTexte(a, m, s).split(' : ')[0])}</span><span class="tag ${s.adhReste > 0 ? 'bad' : 'ok'}">${esc(cap(adhTexte(a, m, s).split(' : ')[1]))}</span></div>` : ''}
+  <p class="lbl">Cotisations versées : <b>${F(s.paye)}</b> · ${s.reste > 0 ? 'Reste à payer : <b>' + F(s.reste) + '</b>' : s.reste < 0 ? 'Avance : <b>' + F(-s.reste) + '</b>' : 'À jour'}</p>`}
+  ${P.length ? `<h3 style="margin-top:14px">Versements</h3><div class="list">${P.map(x => `<div class="item"><span>${dFr(x.date)}${estAdh(x) ? " · Droit d'adhésion" : ''}${x.note ? ' · ' + esc(x.note) : ''}</span><span class="amt in">${F(num(x.montant))}</span></div>`).join('')}</div>` : ''}
   ${E.length ? `<h3 style="margin-top:14px">Participations aux événements</h3><div class="list">${E.map(x => `<div class="item"><span>${esc(x.titre)} · ${dFr(x.date)}</span><span class="amt in">${F(num(x.montant))}</span></div>`).join('')}</div>` : ''}
   <div class="act">${m.tel && !MEMBRE ? `<a class="btn" target="_blank" rel="noopener" href="${waLink(m.tel, texte)}">Envoyer par WhatsApp</a>` : ''}${m.cotisant !== false && (a.wave.num || a.wave.qr) ? `<button class="btn" data-wave="${m.id}">Payer par Wave</button>` : ''}<button class="btn p" data-act="close">Fermer</button></div>`);
 }
@@ -365,7 +386,7 @@ function payerWave(id){
   const a = A(), m = a.membres.find(x => x.id === id); if (!m) return;
   const s = situation(a, m), montant = s.reste > 0 ? s.reste : num(a.cot);
   if (!a.wave.num && !a.wave.qr){ modal(`<h2>Paiement par Wave</h2><p>Le paiement Wave n'est pas encore configuré. Le trésorier doit ajouter son numéro Wave et son code QR dans Réglages.</p><div class="act"><button class="btn p" data-act="close">Fermer</button></div>`); return; }
-  const prevenir = `Bonjour${a.wave.nom ? ' ' + a.wave.nom : ''},\n\nJe viens de payer ${F(montant)} par Wave pour ma cotisation à ${a.nom}.\nNom : ${m.nom}\nN° de membre : ${m.num}\n\nMerci de l'enregistrer.`;
+  const prevenir = `Bonjour${a.wave.nom ? ' ' + a.wave.nom : ''},\n\nJe viens de payer ${F(montant)} par Wave pour ${s.adhReste > 0 && s.reste <= s.adhReste ? "mon droit d'adhésion" : s.adhReste > 0 ? "ma cotisation et mon droit d'adhésion" : 'ma cotisation'} à ${a.nom}.\nNom : ${m.nom}\nN° de membre : ${m.num}\n\nMerci de l'enregistrer.`;
   modal(`<h2>Payer par Wave</h2><p><b>${esc(m.nom)}</b> · N° ${esc(m.num)}<br>Montant : <b>${F(montant)}</b>${s.reste > 0 ? ' (reste dû)' : ' (un mois)'}</p>
   ${a.wave.qr ? `<img src="${a.wave.qr}" alt="Code QR Wave du trésorier" style="width:min(260px,100%);display:block;margin:10px auto;border-radius:12px">` : ''}
   ${a.wave.num ? `<p style="text-align:center">Numéro Wave : <b style="font-size:20px;white-space:nowrap">${esc(a.wave.num)}</b>${a.wave.nom ? '<br><span class="lbl">' + esc(a.wave.nom) + '</span>' : ''}</p>` : ''}
@@ -419,6 +440,8 @@ const ACT = {
   renvoyer(){ USERX.sendEmailVerification().then(() => toast('E-mail renvoyé')).catch(e => toast(messageAuth(e))); },
   verifie(){ USERX.reload().then(() => { if (AUTH.currentUser.emailVerified){ USERX = AUTH.currentUser; USERX.getIdToken(true).then(() => { UNSUBS.forEach(f => f()); UNSUBS = []; ecouter(USERX); toast('Adresse confirmée'); }); } else toast("L'adresse n'est pas encore confirmée : ouvrez le lien reçu par e-mail."); }); },
   waveForm(){ waveForm(); },
+  adhRegle(){ const a = A(); if (a && a.id === window._adhAnciens){ a.membres.forEach(m => { if (m.cotisant !== false && !m.adhStat) m.adhStat = 'regle'; }); save(); } closeModal(); render(); toast("Membres actuels : droit d'adhésion marqué comme réglé"); },
+  adhDoivent(){ closeModal(); render(); toast("Le droit d'adhésion est ajouté au reste dû de chaque membre"); },
   close(){ closeModal(); },
   closeLater(){ setTimeout(closeModal, 400); },
   okconf(){ closeModal(); window._ok && window._ok(); },
@@ -438,11 +461,15 @@ function assoForm(a){
     {k:'president', label:'Président(e)', value:a?.president},
     {k:'tel', label:'Téléphone du bureau', value:a?.tel, type:'tel'},
     {k:'cot', label:'Cotisation mensuelle (F)', value:a?.cot ?? 1000, type:'number'},
+    {k:'droitAdh', label:"Droit d'adhésion (F, payé une seule fois)", value:a?.droitAdh ?? 0, type:'number', hint:"Mettez 0 s'il n'y en a pas."},
     {k:'debut', label:'Cotisations dues à partir de', value:a?.debut || today().slice(0,7), type:'month'}
   ], v => {
     if (!v.nom){ toast('Le nom est obligatoire'); return false; }
     if (!/^\d{4}-\d{2}$/.test(v.debut)) v.debut = today().slice(0,7);
+    v.droitAdh = Math.max(0, v.droitAdh);
+    const nouveauDroit = a && !(num(a.droitAdh) > 0) && v.droitAdh > 0 && a.membres.some(m => m.cotisant !== false && !m.adhStat);
     if (a) Object.assign(a, v);
+    if (nouveauDroit){ setTimeout(() => demanderAdhAnciens(a), 50); }
     else { const n = norm({id:uid(), ...v, membres:[], cotis:[], ops:[], evs:[], reunions:[]}); S.assos.push(n); S.cur = n.id; TAB = 'membres'; }
     toast(a ? 'Informations enregistrées' : 'Association créée : ajoutez vos membres');
   });
@@ -456,6 +483,7 @@ function membreForm(m){
     {k:'role', label:'Rôle', type:'select', value:m?.role || 'Membre', options:['Membre','Président(e)','Vice-président(e)','Trésorier(e)','Secrétaire','Commissaire aux comptes','Conseiller']},
     {k:'adh', label:"Date d'adhésion", value:m?.adh || today(), type:'date'},
     {k:'cotisant', label:'Cotise-t-il ?', type:'select', value:m && m.cotisant === false ? 'non' : 'oui', options:[['oui','Oui, membre cotisant'],['non','Non (enfant, personne à charge)']]},
+    ...(num(a.droitAdh) > 0 ? [{k:'adhStat', label:`Droit d'adhésion (${F(num(a.droitAdh))})`, type:'select', value:m?.adhStat || '', options:[['','À payer (suivi dans l’application)'],['regle','Déjà réglé avant l’application'],['dispense','Dispensé']]}] : []),
     ...(a.mutuelle ? [
       {k:'fam', label:'Grande famille', type:'select', value:m?.fam || '', options:[['','— aucune —'], ...a.familles.map(f => [f.id, f.nom])], hint:'Créez les grandes familles dans la rubrique Familles.'},
       {k:'chef', label:'Chef de ménage', type:'select', value:m?.chef || '', options:[['','Il est lui-même chef de ménage'], ...membreOpts(a).filter(([id]) => (!m || id !== m.id) && !a.membres.find(x => x.id === id).chef)]},
@@ -464,6 +492,7 @@ function membreForm(m){
   ], v => {
     if (!v.nom){ toast('Le nom est obligatoire'); return false; }
     v.cotisant = v.cotisant !== 'non';
+    if (v.adhStat !== undefined && !['regle','dispense'].includes(v.adhStat)) v.adhStat = '';
     if (v.chef !== undefined){
       if (!v.chef) v.lien = 'Chef de ménage';
       else {
@@ -481,18 +510,33 @@ function cotisForm(mid){
   if (!a.membres.length){ toast("Ajoutez d'abord des membres"); TAB = 'membres'; render(); return; }
   const m0 = a.membres.find(m => m.id === mid) || [...a.membres].sort((x,y) => x.nom.localeCompare(y.nom))[0], s = situation(a, m0);
   window._cotisForm = true;
-  form('Enregistrer une cotisation', [
+  const avecAdh = num(a.droitAdh) > 0, obj0 = avecAdh && s.adhReste > 0 && s.adhPaye === 0 ? 'adh' : 'cot';
+  form(avecAdh ? 'Enregistrer un paiement' : 'Enregistrer une cotisation', [
     {k:'mid', label:'Membre', type:'select', value:m0.id, options:membreOpts(a)},
-    {k:'montant', label:'Montant reçu (F)', type:'number', value:s.reste > 0 ? s.reste : num(a.cot), hint:`Reste dû : ${F(Math.max(0, s.reste))}`},
+    ...(avecAdh ? [{k:'objet', label:'Objet du paiement', type:'select', value:obj0, options:[['cot','Cotisation mensuelle'],['adh',"Droit d'adhésion"]]}] : []),
+    {k:'montant', label:'Montant reçu (F)', type:'number', value:montantPropose(a, s, obj0), hint:resteTexte(a, s, obj0)},
     {k:'date', label:'Date', type:'date', value:today()},
     {k:'mode', label:'Mode de paiement', type:'select', value:'Espèces', options:['Espèces','Wave','Orange Money','MTN MoMo','Moov Money','Virement']},
     {k:'note', label:'Note (facultatif)', ph:'Ex. : pour octobre et novembre, réf. Wave…'}
   ], v => {
     if (v.montant <= 0){ toast('Le montant doit être positif'); return false; }
-    const c = {id:uid(), ...v}; a.cotis.push(c);
-    proposerRecu(a, mem(v.mid), v.montant, v.date, 'cotisation');
+    const adh = v.objet === 'adh'; delete v.objet;
+    const c = {id:uid(), ...v}; if (adh) c.objet = 'adh'; a.cotis.push(c);
+    proposerRecu(a, mem(v.mid), v.montant, v.date, adh ? "droit d'adhésion" : 'cotisation');
     return 'keep';
   });
+}
+function montantPropose(a, s, obj){ return obj === 'adh' ? (s.adhReste > 0 ? s.adhReste : num(a.droitAdh)) : (s.cotReste > 0 ? s.cotReste : num(a.cot)); }
+function resteTexte(a, s, obj){ return obj === 'adh' ? "Droit d'adhésion restant : " + F(s.adhReste) : 'Cotisations restantes : ' + F(Math.max(0, s.cotReste)) + (s.adhReste > 0 ? " · droit d'adhésion restant : " + F(s.adhReste) : ''); }
+function majCotisForm(){
+  const a = A(), sel = document.getElementById('f_mid'), m = sel && a.membres.find(x => x.id === sel.value); if (!m) return;
+  const s = situation(a, m), o = document.getElementById('f_objet'), obj = o ? o.value : 'cot', mt = document.getElementById('f_montant');
+  if (mt){ mt.value = montantPropose(a, s, obj); const h = mt.nextElementSibling; if (h && h.classList.contains('lbl')) h.textContent = resteTexte(a, s, obj); }
+}
+function demanderAdhAnciens(a){
+  const n = a.membres.filter(m => m.cotisant !== false && !m.adhStat).length;
+  window._adhAnciens = a.id;
+  modal(`<h2>Droit d'adhésion</h2><p>Vous venez de fixer un droit d'adhésion de <b>${F(num(a.droitAdh))}</b>.</p><p>Les <b>${n}</b> membres déjà inscrits l'ont-ils déjà payé ?</p><p class="lbl">Vous pourrez corriger membre par membre : Membres → Modifier → Droit d'adhésion.</p><div class="act"><button class="btn" data-act="adhDoivent">Non, ils le doivent</button><button class="btn p" data-act="adhRegle">Oui, tous l'ont réglé</button></div>`);
 }
 function proposerRecu(a, m, montant, date, quoi){
   save(); render();
@@ -689,8 +733,9 @@ function envoyer(a){
 function cartePayload(a, m){
   const f = a.mutuelle && m.fam ? (a.familles.find(x => x.id === m.fam) || {}).nom || '' : '';
   return {asso:{nom:a.nom, sigle:a.sigle || '', ville:a.ville || '', tel:a.tel || '', cot:num(a.cot), debut:a.debut},
-    m:{nom:m.nom, num:m.num, role:m.role || 'Membre', adh:m.adh || '', cotisant:m.cotisant !== false, famille:f, tel:m.tel || ''},
-    versements:actifs(a.cotis).filter(c => c.mid === m.id).map(c => ({date:c.date, montant:num(c.montant), mode:c.mode || ''})),
+    m:{nom:m.nom, num:m.num, role:m.role || 'Membre', adh:m.adh || '', cotisant:m.cotisant !== false, famille:f, tel:m.tel || '', adhStat:m.adhStat || ''},
+    droitAdh:num(a.droitAdh),
+    versements:actifs(a.cotis).filter(c => c.mid === m.id).map(c => ({date:c.date, montant:num(c.montant), mode:c.mode || '', ...(estAdh(c) ? {objet:'adh'} : {})})),
     evs:a.evs.map(e => ({titre:e.titre, contribs:actifs(e.contribs).filter(c => c.mid === m.id).map(c => ({date:c.date, montant:num(c.montant)}))})).filter(e => e.contribs.length),
     wave:{num:a.wave.num, nom:a.wave.nom, qr:a.wave.qr}, docs:{statuts:a.docs.statuts, reglement:a.docs.reglement, maj:a.docs.maj || ''}};
 }
@@ -773,9 +818,9 @@ function ouvrirEspaceMembre(assoId, key){
     .catch(e => { app.innerHTML = `<div class="wrap" style="padding-top:40px"><h2>Connexion impossible</h2><p class="lbl">${esc(e.code === 'unavailable' ? 'Pas de connexion internet.' : (e.code || e.message))}</p></div>`; });
 }
 function assoMembre(P){
-  const m = {id:'membre', nom:String(P.m.nom||''), num:String(P.m.num||''), role:String(P.m.role||'Membre'), adh:okDate(P.m.adh) ? P.m.adh : '', cotisant:P.m.cotisant !== false, tel:String(P.m.tel||''), fam:P.m.famille ? 'famille' : ''};
-  const a = {id:'membre', nom:String(P.asso.nom||''), sigle:String(P.asso.sigle||''), ville:String(P.asso.ville||''), tel:String(P.asso.tel||''), cot:num(P.asso.cot), debut:String(P.asso.debut||''), membres:[m],
-    cotis:(P.versements||[]).map((c,i) => ({id:'c' + i, mid:'membre', montant:num(c.montant), date:c.date, mode:String(c.mode||'')})),
+  const m = {id:'membre', nom:String(P.m.nom||''), num:String(P.m.num||''), role:String(P.m.role||'Membre'), adh:okDate(P.m.adh) ? P.m.adh : '', cotisant:P.m.cotisant !== false, tel:String(P.m.tel||''), fam:P.m.famille ? 'famille' : '', adhStat:String(P.m.adhStat||'')};
+  const a = {id:'membre', nom:String(P.asso.nom||''), sigle:String(P.asso.sigle||''), ville:String(P.asso.ville||''), tel:String(P.asso.tel||''), cot:num(P.asso.cot), droitAdh:num(P.droitAdh), debut:String(P.asso.debut||''), membres:[m],
+    cotis:(P.versements||[]).map((c,i) => ({id:'c' + i, mid:'membre', montant:num(c.montant), date:c.date, mode:String(c.mode||''), ...(c.objet === 'adh' ? {objet:'adh'} : {})})),
     evs:(P.evs||[]).map((e,i) => ({id:'e' + i, titre:String(e.titre||''), date:'', part:0, contribs:(e.contribs||[]).map((c,j) => ({id:'k' + j, mid:'membre', montant:num(c.montant), date:c.date}))})),
     ops:[], reunions:[], familles:P.m.famille ? [{id:'famille', nom:String(P.m.famille)}] : [], mutuelle:!!P.m.famille, wave:P.wave || {}, docs:P.docs || {}};
   norm(a); a.membres[0].num = m.num;
@@ -785,7 +830,7 @@ function renderMembre(){
   const a = A(), m = a.membres[0], s = situation(a, m);
   document.getElementById('app').innerHTML = `<header class="top" style="padding-bottom:22px"><div class="wrap"><div class="brand">ASSOMOAYE · Espace membre</div><div class="asso-name">${esc(a.nom)}</div><div class="asso-sub">${esc([a.sigle, a.ville].filter(Boolean).join(' · '))}</div></div></header>
   <main><div class="wrap"><section class="hero"><div><div class="lbl">N° ${esc(m.num)}</div><div class="big" style="font-size:clamp(28px,7vw,44px);white-space:normal">${esc(m.nom)}</div><div style="margin-top:12px">${m.cotisant === false ? '<span class="tag mute">Personne à charge</span>' : s.reste > 0 ? `<span class="tag bad">Reste à payer : ${F(s.reste)}</span>` : `<span class="tag ok">À jour au ${dFr(today())}</span>`}</div></div>
-  <div class="kpis"><div class="kpi"><span class="lbl">Total versé</span><b>${F(s.paye)}</b></div><div class="kpi"><span class="lbl">Cotisation</span><b>${F(num(a.cot))}</b></div></div></section>
+  <div class="kpis"><div class="kpi"><span class="lbl">Cotisations versées</span><b>${F(s.paye)}</b></div><div class="kpi"><span class="lbl">Cotisation</span><b>${F(num(a.cot))}</b></div>${adhTexte(a, m, s) ? `<div class="kpi" style="grid-column:1/-1"><span class="lbl">Droit d'adhésion</span><b>${esc(cap(adhTexte(a, m, s).split(' : ')[1]))}</b></div>` : ''}</div></section>
   <div class="actions" style="justify-content:flex-start"><button class="btn" data-carte="membre">Ma carte</button><button class="btn" data-carnet="membre">Mon carnet</button>${m.cotisant !== false ? `<button class="btn p" data-wave="membre">Payer par Wave</button>` : ''}</div>
   ${a.docs.statuts || a.docs.reglement ? `<div class="grid" style="margin-top:18px">${a.docs.statuts ? `<details class="card"><summary><b>Statuts</b></summary><div style="white-space:pre-wrap;margin-top:10px">${esc(a.docs.statuts)}</div></details>` : ''}${a.docs.reglement ? `<details class="card"><summary><b>Règlement intérieur</b></summary><div style="white-space:pre-wrap;margin-top:10px">${esc(a.docs.reglement)}</div></details>` : ''}</div>` : ''}
   <p class="lbl" style="margin-top:18px">Ce lien est personnel. Pour toute erreur, contactez le bureau de votre association.</p></div></main>`;
@@ -813,6 +858,7 @@ document.addEventListener('click', e => {
   const act = t.dataset.act;
   if (act && ACT[act]){ if (t.tagName !== 'A') e.preventDefault(); ACT[act](); }
 });
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 document.addEventListener('submit', e => {
   if (e.target.id === 'frmLogin'){ e.preventDefault(); connecter(); return; }
   if (e.target.id === 'frmMembre'){ e.preventDefault(); window._qMembre = document.getElementById('qMembre').value.trim(); render(); return; }
@@ -826,7 +872,7 @@ document.addEventListener('change', e => {
   if (e.target.id === 'rapMois'){ window._rapMois = e.target.value; render(); }
   if (e.target.id === 'waveQr'){ chargerQr(e.target.files && e.target.files[0]); return; }
   if (e.target.id === 'optMut'){ A().mutuelle = e.target.checked; save(); render(); toast(e.target.checked ? 'Rubrique Familles activée' : 'Rubrique Familles masquée'); }
-  if (e.target.id === 'f_mid' && window._cotisForm){ const a = A(), m = a.membres.find(x => x.id === e.target.value); if (!m) return; const s = situation(a, m); const mt = document.getElementById('f_montant'); if (mt) mt.value = s.reste > 0 ? s.reste : num(a.cot); const h = mt && mt.nextElementSibling; if (h && h.classList.contains('lbl')) h.textContent = 'Reste dû : ' + F(Math.max(0, s.reste)); }
+  if ((e.target.id === 'f_mid' || e.target.id === 'f_objet') && window._cotisForm){ majCotisForm(); }
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
 window.addEventListener('online', () => { if (CLOUD && USERX){ planifierEnvoi(); render(); } });

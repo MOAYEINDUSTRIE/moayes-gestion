@@ -1,0 +1,18 @@
+{
+  "id": "./",
+  "name": "ASSOMOAYE — Gestion des associations",
+  "short_name": "ASSOMOAYE",
+  "description": "Membres, cotisations, caisse, événements et réunions de votre association, avec reçus et relances par WhatsApp.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#13505b",
+  "theme_color": "#13505b",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
