@@ -40,7 +40,7 @@ main{padding:22px 0 60px}
 .meter{height:12px;border-radius:6px;background:var(--bad-soft);overflow:hidden;margin:10px 0 6px}
 .meter i{display:block;height:100%;background:var(--ok)}
 .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.kpi{background:var(--bg);border-radius:10px;padding:10px 12px}.kpi b{display:block;font-family:var(--head);font-size:22px;white-space:nowrap}
+.kpi{background:var(--bg);border-radius:10px;padding:10px 12px}.kpi b{display:block;font-family:var(--head);font-size:clamp(15px,4.4vw,22px);white-space:nowrap}
 .bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:14px}
 .btn{font:600 15px Inter;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:10px 16px;min-height:44px;cursor:pointer}
 .btn.p{background:var(--pri);color:var(--pri-ink);border-color:var(--pri)}
@@ -86,10 +86,23 @@ pre.rap{white-space:pre-wrap;background:var(--bg);border-radius:10px;padding:14p
 {
 /* ================= DONNÉES (version d'essai : stockées sur cet appareil) ================= */
 const KEY = 'assopro_v1';
-const VERSION = 'V1.0 (essai)';
+const VERSION = 'V1.1 (essai)';
 let S = load();
 let TAB = 'accueil';
-function load(){ try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Array.isArray(s.assos)) return s; } catch(e){} return {assos:[], cur:null}; }
+const okId = v => /^[a-z0-9]{4,20}$/.test(String(v));
+const okDate = v => /^\d{4}-\d{2}-\d{2}$/.test(String(v));
+function norm(a){
+  const arr = v => Array.isArray(v) ? v.filter(x => x && typeof x === 'object') : [];
+  const fixId = x => { if (!okId(x.id)) x.id = uid(); return x; };
+  const fixDate = x => { if (!okDate(x.date)) x.date = today(); return x; };
+  fixId(a); a.nom = String(a.nom || 'Association'); a.cot = num(a.cot); if (!/^\d{4}-\d{2}$/.test(String(a.debut))) a.debut = today().slice(0,7);
+  a.membres = arr(a.membres).map(fixId).map(m => { m.nom = String(m.nom || 'Membre'); if (m.adh && !okDate(m.adh)) m.adh = ''; return m; });
+  a.cotis = arr(a.cotis).map(fixId).map(fixDate); a.ops = arr(a.ops).map(fixId).map(fixDate).map(o => { if (o.type !== 'in') o.type = 'out'; return o; });
+  a.evs = arr(a.evs).map(fixId).map(fixDate).map(e => { e.titre = String(e.titre || 'Événement'); e.contribs = arr(e.contribs).map(fixId).map(fixDate); return e; });
+  a.reunions = arr(a.reunions).map(fixId).map(fixDate).map(r => { r.presents = Array.isArray(r.presents) ? r.presents.filter(okId) : []; return r; });
+  return a;
+}
+function load(){ try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Array.isArray(s.assos)){ s.assos = s.assos.filter(a => a && typeof a === 'object').map(norm); if (!s.assos.some(a => a.id === s.cur)) s.cur = null; return s; } } catch(e){} return {assos:[], cur:null}; }
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){ toast("Attention : impossible d'enregistrer sur cet appareil"); } }
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -100,7 +113,7 @@ const dFr = d => String(d||'').split('-').reverse().join('/');
 const MOIS = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const moisFr = m => { const [y,mm] = String(m).split('-'); return MOIS[Number(mm)-1] + ' ' + y; };
 const mIdx = m => { const [y,mm] = String(m).slice(0,7).split('-').map(Number); return y*12 + mm - 1; };
-const waNum = t => { let d = String(t||'').replace(/\D/g,''); if (d.length === 10) d = '225' + d; return d; };
+const waNum = t => { const raw = String(t||'').trim(); let d = raw.replace(/\D/g,''); if (raw.startsWith('+')) return d; if (d.startsWith('00')) return d.slice(2); if (d.length === 10) d = '225' + d; return d; };
 const A = () => S.assos.find(a => a.id === S.cur);
 const mem = id => (A().membres.find(m => m.id === id) || {nom:'(membre supprimé)', tel:''});
 const actifs = o => o.filter(x => !x.annule);
@@ -141,10 +154,11 @@ function field(f){
   return `<label class="f" for="${id}">${esc(f.label)}</label>${input}${f.hint ? `<div class="lbl" style="margin-top:4px">${f.hint}</div>` : ''}`;
 }
 function form(title, fields, onSave, extra){
+  if (!fields.some(f => f.k === 'mid' && f.label === 'Membre' && fields.some(g => g.k === 'note'))) window._cotisForm = false;
   window._fields = fields; window._save = onSave;
   modal(`<h2>${title}</h2><form id="frm" novalidate>${fields.map(field).join('')}${extra || ''}<div class="act"><button type="button" class="btn" data-act="close">Annuler</button><button type="submit" class="btn p">Enregistrer</button></div></form>`);
 }
-function vals(){ const o = {}; window._fields.forEach(f => { const el = document.getElementById('f_' + f.k); o[f.k] = f.type === 'number' ? num(el.value) : el.value.trim(); }); return o; }
+function vals(){ const o = {}; window._fields.forEach(f => { const el = document.getElementById('f_' + f.k); o[f.k] = f.type === 'number' ? num(el.value) : el.value.trim(); if (f.type === 'date' && !okDate(o[f.k])) o[f.k] = today(); }); return o; }
 function waLink(tel, msg){ return `https://wa.me/${tel ? waNum(tel) : ''}?text=${encodeURIComponent(msg)}`; }
 function signature(a){ return `\n\nCordialement,\nLe bureau — ${a.nom}`; }
 
@@ -175,7 +189,7 @@ function render(){
 function homeView(){
   return `<header class="top" style="padding-bottom:26px"><div class="wrap home-hero" style="padding:20px 0 0"><div class="brand">Asso Pro · ${VERSION}</div><h1 style="margin-top:8px">La caisse de votre association, claire pour tous les membres</h1><p style="color:rgba(255,255,255,.85);margin:10px 0 0">Membres, cotisations, caisse, événements et réunions, avec reçus et relances par WhatsApp.</p></div></header>
   <main><div class="wrap"><div class="bar"><h2>Mes associations</h2><button class="btn p" data-act="newAsso">+ Créer une association</button></div>
-  ${S.assos.length ? `<div class="assos">${S.assos.map(a => `<button class="card asso-card" data-open="${a.id}"><h3>${esc(a.nom)}</h3><div class="lbl">${esc([a.sigle, a.ville].filter(Boolean).join(' · ') || '—')}</div><div style="margin-top:12px;display:flex;justify-content:space-between;gap:8px"><span>${a.membres.length} membre${a.membres.length > 1 ? 's' : ''}</span><b class="amt">${F(soldeCaisse(a))}</b></div></button>`).join('')}</div>`
+  ${S.assos.length ? `<div class="assos">${S.assos.map(a => `<button class="card asso-card" data-open="${esc(a.id)}"><h3>${esc(a.nom)}</h3><div class="lbl">${esc([a.sigle, a.ville].filter(Boolean).join(' · ') || '—')}</div><div style="margin-top:12px;display:flex;justify-content:space-between;gap:8px"><span>${a.membres.length} membre${a.membres.length > 1 ? 's' : ''}</span><b class="amt">${F(soldeCaisse(a))}</b></div></button>`).join('')}</div>`
    : `<div class="card empty"><p>Aucune association pour le moment.</p><p><button class="btn p" data-act="newAsso">Créer la première</button> <button class="btn" data-act="exemple">Voir un exemple</button></p></div>`}
   </div></main>`;
 }
@@ -216,7 +230,7 @@ const VIEWS = {
   },
   evenements(a){
     return `<div class="bar"><h2>Événements</h2><button class="btn p" data-act="newEv">+ Nouvel événement</button></div>
-    ${a.evs.length ? `<div class="grid">${[...a.evs].sort((x,y) => (y.date||'').localeCompare(x.date||'')).map(e => { const got = actifs(e.contribs), tot = sum(got, c => num(c.montant)), donne = new Set(got.map(c => c.mid)), manque = a.membres.filter(m => !donne.has(m.id)), attendu = num(e.part) * a.membres.length; return `<div class="card"><div class="bar" style="margin-bottom:6px"><div><span class="tag mute">${esc(e.type)}</span><h3 style="margin-top:6px">${esc(e.titre)}</h3><div class="lbl">${dFr(e.date)} · ${F(num(e.part))} par membre</div></div></div>
+    ${a.evs.length ? `<div class="grid">${[...a.evs].sort((x,y) => (y.date||'').localeCompare(x.date||'')).map(e => { const ids = new Set(a.membres.map(m => m.id)), got = actifs(e.contribs), tot = sum(got, c => num(c.montant)), donne = new Set(got.map(c => c.mid).filter(id => ids.has(id))), manque = a.membres.filter(m => !donne.has(m.id)), attendu = num(e.part) * a.membres.length; return `<div class="card"><div class="bar" style="margin-bottom:6px"><div><span class="tag mute">${esc(e.type)}</span><h3 style="margin-top:6px">${esc(e.titre)}</h3><div class="lbl">${dFr(e.date)} · ${F(num(e.part))} par membre</div></div></div>
       <div class="big" style="font-size:34px;margin-top:8px">${F(tot)}</div><div class="lbl">collectés sur ${F(attendu)} attendus</div><div class="meter"><i style="width:${attendu ? Math.min(100, Math.round(tot / attendu * 100)) : 0}%"></i></div>
       <div class="lbl" style="margin:8px 0">${donne.size} ont donné · ${manque.length} n'ont pas encore donné</div>
       ${manque.length ? `<details><summary class="lbl" style="cursor:pointer">Qui n'a pas encore donné</summary><div class="list">${manque.map(m => `<div class="item"><span>${esc(m.nom)}</span><div class="actions">${m.tel ? `<a class="btn sm" target="_blank" rel="noopener" href="${waLink(m.tel, `Bonjour ${m.nom},\n\nPour l'événement « ${e.titre} » du ${dFr(e.date)}, la participation est de ${F(num(e.part))} par membre. Merci de faire parvenir la vôtre au trésorier.${signature(a)}`)}">Rappel</a>` : ''}<button class="btn sm p" data-contrib="${e.id}:${m.id}">Donné</button></div></div>`).join('')}</div></details>` : ''}
@@ -224,7 +238,7 @@ const VIEWS = {
   },
   reunions(a){
     return `<div class="bar"><h2>Réunions</h2><button class="btn p" data-act="newReu">+ Nouvelle réunion</button></div>
-    ${a.reunions.length ? `<div class="grid">${[...a.reunions].sort((x,y) => (y.date||'').localeCompare(x.date||'')).map(r => `<div class="card"><div class="lbl">${dFr(r.date)}${r.lieu ? ' · ' + esc(r.lieu) : ''}</div><h3 style="margin:6px 0">Réunion du ${dFr(r.date)}</h3><div class="lbl">${r.presents.length} présent${r.presents.length > 1 ? 's' : ''} sur ${a.membres.length}</div>${r.odj ? `<p><b>Ordre du jour :</b><br>${esc(r.odj).replace(/\n/g,'<br>')}</p>` : ''}${r.cr ? `<p><b>Compte rendu :</b><br>${esc(r.cr).replace(/\n/g,'<br>')}</p>` : ''}<div class="actions"><a class="btn sm" target="_blank" rel="noopener" href="${waLink('', crTexte(a, r))}">Partager sur WhatsApp</a><button class="btn sm" data-edit-reu="${r.id}">Modifier</button></div></div>`).join('')}</div>` : `<div class="card empty">Enregistrez vos réunions : ordre du jour, présents et compte rendu.</div>`}`;
+    ${a.reunions.length ? `<div class="grid">${[...a.reunions].sort((x,y) => (y.date||'').localeCompare(x.date||'')).map(r => `<div class="card"><div class="lbl">${dFr(r.date)}${r.lieu ? ' · ' + esc(r.lieu) : ''}</div><h3 style="margin:6px 0">Réunion du ${dFr(r.date)}</h3>${(n => `<div class="lbl">${n} présent${n > 1 ? 's' : ''} sur ${a.membres.length}</div>`)(r.presents.filter(id => a.membres.some(m => m.id === id)).length)}${r.odj ? `<p><b>Ordre du jour :</b><br>${esc(r.odj).replace(/\n/g,'<br>')}</p>` : ''}${r.cr ? `<p><b>Compte rendu :</b><br>${esc(r.cr).replace(/\n/g,'<br>')}</p>` : ''}<div class="actions"><a class="btn sm" target="_blank" rel="noopener" href="${waLink('', crTexte(a, r))}">Partager sur WhatsApp</a><button class="btn sm" data-edit-reu="${r.id}">Modifier</button></div></div>`).join('')}</div>` : `<div class="card empty">Enregistrez vos réunions : ordre du jour, présents et compte rendu.</div>`}`;
   },
   rapport(a){
     const mois = window._rapMois || today().slice(0,7), t = rapport(a, mois);
@@ -240,8 +254,8 @@ const VIEWS = {
 };
 
 function crTexte(a, r){
-  const pres = r.presents.map(id => mem(id).nom).join(', ');
-  return `*${a.nom}*\nCompte rendu de la réunion du ${dFr(r.date)}${r.lieu ? ' — ' + r.lieu : ''}\n\nPrésents (${r.presents.length}) : ${pres || '—'}\n\nOrdre du jour :\n${r.odj || '—'}\n\nCompte rendu :\n${r.cr || '—'}${signature(a)}`;
+  const P = r.presents.filter(id => a.membres.some(m => m.id === id)), pres = P.map(id => mem(id).nom).join(', ');
+  return `*${a.nom}*\nCompte rendu de la réunion du ${dFr(r.date)}${r.lieu ? ' — ' + r.lieu : ''}\n\nPrésents (${P.length}) : ${pres || '—'}\n\nOrdre du jour :\n${r.odj || '—'}\n\nCompte rendu :\n${r.cr || '—'}${signature(a)}`;
 }
 function rapport(a, mois){
   const J = journal(a).filter(x => !x.annule && (x.date||'').startsWith(mois));
@@ -269,7 +283,7 @@ const ACT = {
   okconf(){ closeModal(); window._ok && window._ok(); },
   copyRap(){ copier(rapport(A(), window._rapMois || today().slice(0,7))); },
   export(){ copier(JSON.stringify(A())); },
-  import(){ form('Restaurer une sauvegarde', [{k:'json', label:'Collez ici la sauvegarde copiée', type:'textarea'}], v => { try { const o = JSON.parse(v.json); if (!o || !o.nom || !Array.isArray(o.membres)) throw 0; o.id = uid(); S.assos.push(o); S.cur = o.id; toast('Sauvegarde restaurée'); } catch(e){ toast("Ce texte n'est pas une sauvegarde valide"); return false; } }); },
+  import(){ form('Restaurer une sauvegarde', [{k:'json', label:'Collez ici la sauvegarde copiée', type:'textarea'}], v => { try { const o = JSON.parse(v.json); if (!o || typeof o !== 'object' || !o.nom || !Array.isArray(o.membres)) throw 0; norm(o); o.id = uid(); S.assos.push(o); S.cur = o.id; toast('Sauvegarde restaurée'); } catch(e){ toast("Ce texte n'est pas une sauvegarde valide"); return false; } }); },
   delAsso(){ confirmer(`Supprimer « ${esc(A().nom)} » et toutes ses données de cet appareil ?`, () => { S.assos = S.assos.filter(x => x.id !== S.cur); S.cur = null; save(); render(); toast('Association supprimée'); }, 'Supprimer'); }
 };
 function copier(t){ try { navigator.clipboard.writeText(t).then(() => toast('Copié'), () => montrer(t)); } catch(e){ montrer(t); } }
@@ -296,7 +310,7 @@ function membreForm(m){
   const a = A();
   form(m ? 'Modifier le membre' : 'Ajouter un membre', [
     {k:'nom', label:'Nom et prénoms', value:m?.nom},
-    {k:'tel', label:'Téléphone WhatsApp', value:m?.tel, type:'tel', ph:'07 00 00 00 00'},
+    {k:'tel', label:'Téléphone WhatsApp', value:m?.tel, type:'tel', ph:'07 00 00 00 00', hint:"Hors Côte d'Ivoire, mettez l'indicatif : +33 6 12 34 56 78"},
     {k:'lieu', label:'Ville ou pays', value:m?.lieu},
     {k:'role', label:'Rôle', type:'select', value:m?.role || 'Membre', options:['Membre','Président(e)','Vice-président(e)','Trésorier(e)','Secrétaire','Commissaire aux comptes','Conseiller']},
     {k:'adh', label:"Date d'adhésion", value:m?.adh || today(), type:'date'}
@@ -309,10 +323,11 @@ function membreForm(m){
 function cotisForm(mid){
   const a = A();
   if (!a.membres.length){ toast("Ajoutez d'abord des membres"); TAB = 'membres'; render(); return; }
-  const s = mid ? situation(a, a.membres.find(m => m.id === mid)) : null;
+  const m0 = a.membres.find(m => m.id === mid) || [...a.membres].sort((x,y) => x.nom.localeCompare(y.nom))[0], s = situation(a, m0);
+  window._cotisForm = true;
   form('Enregistrer une cotisation', [
-    {k:'mid', label:'Membre', type:'select', value:mid, options:membreOpts(a)},
-    {k:'montant', label:'Montant reçu (F)', type:'number', value:s && s.reste > 0 ? s.reste : num(a.cot), hint: s ? `Reste dû : ${F(Math.max(0, s.reste))}` : ''},
+    {k:'mid', label:'Membre', type:'select', value:m0.id, options:membreOpts(a)},
+    {k:'montant', label:'Montant reçu (F)', type:'number', value:s.reste > 0 ? s.reste : num(a.cot), hint:`Reste dû : ${F(Math.max(0, s.reste))}`},
     {k:'date', label:'Date', type:'date', value:today()},
     {k:'note', label:'Note (facultatif)', ph:'Ex. : par Wave, pour octobre et novembre'}
   ], v => {
@@ -335,8 +350,8 @@ function opForm(type){
     {k:'cat', label:'Catégorie', type:'select', options:type === 'in' ? ['Don','Vente','Subvention','Autre'] : ['Événement','Aide à un membre','Réunion','Projet','Frais','Autre']}
   ], v => {
     if (!v.lib || v.montant <= 0){ toast('Libellé et montant obligatoires'); return false; }
-    if (type === 'out' && v.montant > soldeCaisse(a)) toast('Attention : la dépense dépasse le solde de la caisse');
-    a.ops.push({id:uid(), type, ...v}); toast(type === 'in' ? 'Entrée enregistrée' : 'Dépense enregistrée');
+    const trop = type === 'out' && v.montant > soldeCaisse(a);
+    a.ops.push({id:uid(), type, ...v}); toast(type === 'in' ? 'Entrée enregistrée' : trop ? 'Dépense enregistrée — attention : elle dépasse le solde de la caisse' : 'Dépense enregistrée');
   });
 }
 function evForm(){
@@ -417,7 +432,10 @@ document.addEventListener('submit', e => {
   if (r === false) return;
   if (r !== 'keep'){ closeModal(); save(); render(); }
 });
-document.addEventListener('change', e => { if (e.target.id === 'rapMois'){ window._rapMois = e.target.value; render(); } });
+document.addEventListener('change', e => {
+  if (e.target.id === 'rapMois'){ window._rapMois = e.target.value; render(); }
+  if (e.target.id === 'f_mid' && window._cotisForm){ const a = A(), m = a.membres.find(x => x.id === e.target.value); if (!m) return; const s = situation(a, m); const mt = document.getElementById('f_montant'); if (mt) mt.value = s.reste > 0 ? s.reste : num(a.cot); const h = mt && mt.nextElementSibling; if (h && h.classList.contains('lbl')) h.textContent = 'Reste dû : ' + F(Math.max(0, s.reste)); }
+});
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
 render();
 }
