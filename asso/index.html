@@ -20,7 +20,7 @@
    LAYOUT: barre d'association, onglets défilants, une colonne calme sur téléphone, deux sur ordinateur */
 :root{color-scheme:light dark;--head:Outfit,Inter,system-ui,sans-serif;
 --bg:light-dark(#f7f5f1,#0f1a1c);--card:light-dark(#ffffff,#16262a);--ink:light-dark(#152326,#e8efee);--mute:light-dark(#5c6b6d,#9db0b1);
---line:light-dark(#e3ded5,#263a3e);--pri:light-dark(#13505b,#5fb3bf);--pri-ink:#ffffff;--soft:light-dark(#e4eff0,#1c3338);
+--line:light-dark(#e3ded5,#263a3e);--pri:light-dark(#13505b,#5fb3bf);--pri-ink:light-dark(#ffffff,#0f1a1c);--soft:light-dark(#e4eff0,#1c3338);
 --bad:light-dark(#c2412d,#f08a76);--bad-soft:light-dark(#fbe7e2,#3a2320);--ok:light-dark(#2f7a4f,#7fcf9d);--ok-soft:light-dark(#e3f2e8,#1d3426)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -92,7 +92,7 @@ body.inapp .toast{bottom:calc(var(--nav-h) + 18px + env(safe-area-inset-bottom))
 .sheet-h .av{width:56px;height:56px;font-size:20px}
 .agrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
 .agrid .btn,.agrid a.btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:78px;padding:8px 4px;font-size:13px;text-align:center;border-radius:14px}
-.agrid .btn .ic{color:var(--pri)}.agrid .btn.p .ic{color:#fff}
+.agrid .btn .ic{color:var(--pri)}.agrid .btn.p .ic{color:var(--pri-ink)}
 .grab{width:40px;height:4px;border-radius:2px;background:var(--line);margin:-8px auto 14px}
 @media(min-width:700px){.grab{display:none}}
 @media(max-width:380px){.qa{gap:8px}.qa button{font-size:11.5px;min-height:76px}}
@@ -133,7 +133,7 @@ label.f{display:block;font-size:14px;font-weight:600;margin:12px 0 5px}
 @media(min-width:700px){.ov{align-items:center}.md{border-radius:18px}}
 .md .act{display:flex;gap:10px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
 .chk{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.chk input{width:22px;min-height:22px}
-.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:10px;z-index:30;font-weight:600;display:none;max-width:90vw}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);width:max-content;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:10px;z-index:30;font-weight:600;display:none;max-width:90vw}
 .home-hero{padding:36px 0 26px}
 .home-hero p{color:var(--mute);max-width:60ch}
 .assos{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}
@@ -244,8 +244,8 @@ function journal(a){
 
 /* ================= OUTILS D'INTERFACE ================= */
 function toast(m){ const t = document.getElementById('toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => t.style.display = 'none', 2600); }
-function modal(html){ document.getElementById('layer').innerHTML = `<div class="ov" data-close="1"><div class="md" role="dialog" aria-modal="true">${html}</div></div>`; const f = document.querySelector('.md input, .md select, .md textarea'); if (f) setTimeout(() => f.focus(), 40); }
-function closeModal(){ document.getElementById('layer').innerHTML = ''; if (typeof CLOUD !== 'undefined' && CLOUD) setTimeout(rafraichir, 0); }
+function modal(html){ document.getElementById('layer').innerHTML = `<div class="ov" data-close="1"><div class="md" role="dialog" aria-modal="true">${html}</div></div>`; const f = document.querySelector('.md input, .md select, .md textarea') || document.querySelector('.md .agrid .btn, .md .act .btn'); if (f) setTimeout(() => f.focus(), 40); }
+function closeModal(){ document.getElementById('layer').innerHTML = ''; if (window._rerender){ window._rerender = false; if (A() && !MEMBRE) render(); } if (typeof CLOUD !== 'undefined' && CLOUD) setTimeout(rafraichir, 0); }
 function confirmer(msg, ok, label){ window._ok = ok; modal(`<h2>Confirmer</h2><p>${msg}</p><div class="act"><button class="btn" data-act="close">Retour</button><button class="btn p" data-act="okconf">${label || 'Confirmer'}</button></div>`); }
 function field(f){
   const id = 'f_' + f.k, v = esc(f.value ?? '');
@@ -347,10 +347,10 @@ function ficheMembre(id){
     ${adhTexte(a, m, s) ? `<div class="item"><span class="lbl">${esc(adhTexte(a, m, s).split(' : ')[0])}</span><span>${esc(cap(adhTexte(a, m, s).split(' : ')[1]))}</span></div>` : ''}
   </div>
   <div class="agrid">
-    ${m.cotisant !== false ? `<button class="btn p" data-cotis-for="${m.id}">${ic('pay')}Encaisser</button>` : ''}
+    <button class="btn p" data-cotis-for="${m.id}">${ic('pay')}Encaisser</button>
     <button class="btn" data-carte="${m.id}">${ic('card')}Carte</button>
     <button class="btn" data-carnet="${m.id}">${ic('book')}Carnet</button>
-    ${m.tel && m.cotisant !== false ? `<a class="btn" target="_blank" rel="noopener" href="${waLink(m.tel, msgRelance(a, m))}">${ic(s.reste > 0 ? 'bell' : 'wa')}${s.reste > 0 ? 'Relancer' : 'Message'}</a>` : ''}
+    ${m.tel ? `<a class="btn" target="_blank" rel="noopener" href="${waLink(m.tel, msgRelance(a, m))}">${ic(s.reste > 0 ? 'bell' : 'wa')}${s.reste > 0 ? 'Relancer' : 'Message'}</a>` : ''}
     ${CLOUD && m.tel && a.cartesPub.includes(cleCarte(m)) ? `<a class="btn" target="_blank" rel="noopener" href="${waLink(m.tel, msgLien(a, m))}">${ic('link')}Lien</a>` : ''}
     <button class="btn" data-edit-membre="${m.id}">${ic('edit')}Modifier</button>
   </div>
@@ -358,12 +358,13 @@ function ficheMembre(id){
 }
 function filtrerListe(q){
   const t = String(q || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-  document.querySelectorAll('[data-q]').forEach(r => { r.style.display = !t || r.dataset.q.includes(t) ? '' : 'none'; });
+  let n = 0; document.querySelectorAll('[data-q]').forEach(r => { const v = !t || r.dataset.q.includes(t); r.style.display = v ? '' : 'none'; if (v) n++; });
+  const z = document.getElementById('aucunRes'); if (z) z.style.display = n ? 'none' : '';
 }
 const cleQ = m => (m.nom + ' ' + (m.num || '') + ' ' + (m.tel || '') + ' ' + (m.lieu || '')).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
 function homeView(){
-  return `<header class="top" style="padding-bottom:26px"><div class="wrap home-hero" style="padding:20px 0 0"><div class="brand">ASSOMOAYE · ${VERSION}</div><h1 style="margin-top:8px">La caisse de votre association, claire pour tous les membres</h1><p style="color:rgba(255,255,255,.85);margin:10px 0 0">Membres, cotisations, caisse, événements et réunions, avec reçus et relances par WhatsApp.</p></div></header>
+  return `<header class="top" style="padding-bottom:26px"><div class="wrap home-hero" style="padding-top:20px;padding-bottom:0"><div class="brand">ASSOMOAYE · ${VERSION}</div><h1 style="margin-top:8px">La caisse de votre association, claire pour tous les membres</h1><p style="color:rgba(255,255,255,.85);margin:10px 0 0">Membres, cotisations, caisse, événements et réunions, avec reçus et relances par WhatsApp.</p></div></header>
   <main><div class="wrap">${CLOUD ? accueilEnLigne() : ''}<div class="bar"><h2>Mes associations</h2><button class="btn p" data-act="newAsso">+ Créer une association</button></div>
   ${S.assos.length ? `<div class="assos">${S.assos.map(a => `<button class="card asso-card" data-open="${esc(a.id)}"><h3>${esc(a.nom)}</h3><div class="lbl">${esc([a.sigle, a.ville].filter(Boolean).join(' · ') || '—')}</div><div style="margin-top:12px;display:flex;justify-content:space-between;gap:8px"><span>${a.membres.length} membre${a.membres.length > 1 ? 's' : ''}</span><b class="amt">${F(soldeCaisse(a))}</b></div></button>`).join('')}</div>`
    : `<div class="card empty"><p>${CLOUD && !CLOUD_READY ? 'Chargement de vos associations…' : 'Aucune association pour le moment.'}</p><p><button class="btn p" data-act="newAsso">Créer la première</button>${CLOUD ? '' : ' <button class="btn" data-act="exemple">Voir un exemple</button>'}</p></div>`}
@@ -385,15 +386,15 @@ const VIEWS = {
       <div class="qa"><button data-act="newCotis">${ic('pay')}Encaisser</button><button data-act="newMembre">${ic('add')}Membre</button><button data-act="newOut">${ic('out')}Dépense</button><button data-tab="rapport">${ic('rapport')}Rapport</button></div>
       <div class="kpis k4" style="margin-bottom:6px"><div class="kpi"><span class="lbl">Cotisations de ${MOIS[new Date().getMonth()]}</span><b>${F(coMois)}</b></div><div class="kpi"><span class="lbl">Attendu par mois</span><b>${F(attendu)}</b></div><div class="kpi"><span class="lbl">Cotisation</span><b>${F(num(a.cot))}</b></div><div class="kpi"><span class="lbl">Événements</span><b>${a.evs.length}</b></div>${num(a.droitAdh) > 0 ? `<div class="kpi" style="grid-column:1/-1"><span class="lbl">Droits d'adhésion à recevoir</span><b>${F(sum(sit, x => x.s.adhReste))}</b></div>` : ''}</div>
       <div class="sec"><h3>À relancer</h3>${retard.length ? `<button class="btn sm" data-tab="cotisations">Voir tout</button>` : ''}</div>
-      ${retard.length ? `<div class="rows">${retard.sort((x,y) => y.s.reste - x.s.reste).slice(0,5).map(x => `<div class="row" data-fiche="${x.m.id}"><div class="av bad">${esc(initiales(x.m.nom))}</div><div class="mid"><div class="t">${esc(x.m.nom)}</div><div class="s">${esc(x.m.lieu || 'N° ' + x.m.num)}</div></div><div class="end"><span class="amt out">${F(x.s.reste)}</span>${x.m.tel ? `<a class="btn sm" target="_blank" rel="noopener" href="${waLink(x.m.tel, msgRelance(a, x.m))}">Relancer</a>` : ''}</div></div>`).join('')}</div>` : `<div class="rows"><div class="empty">Personne à relancer.</div></div>`}
+      ${retard.length ? `<div class="rows">${retard.sort((x,y) => y.s.reste - x.s.reste).slice(0,5).map(x => `<div class="row" tabindex="0" role="button" data-fiche="${x.m.id}"><div class="av bad">${esc(initiales(x.m.nom))}</div><div class="mid"><div class="t">${esc(x.m.nom)}</div><div class="s"><b class="out">Doit ${F(x.s.reste)}</b>${x.m.lieu ? ' · ' + esc(x.m.lieu) : ''}</div></div><div class="end">${x.m.tel ? `<a class="btn sm" target="_blank" rel="noopener" href="${waLink(x.m.tel, msgRelance(a, x.m))}">Relancer</a>` : ''}</div></div>`).join('')}</div>` : `<div class="rows"><div class="empty">Personne à relancer.</div></div>`}
       <div class="sec"><h3>Derniers mouvements</h3><button class="btn sm" data-tab="caisse">Caisse</button></div>
       ${J.length ? `<div class="rows">${J.map(x => `<div class="row" style="cursor:default"><div class="mid"><div class="t">${esc(x.lib)}</div><div class="s">${dFr(x.date)}</div></div><span class="amt ${x.sens > 0 ? 'in' : 'out'}">${x.sens > 0 ? '+' : '−'} ${F(x.montant)}</span></div>`).join('')}</div>` : `<div class="rows"><div class="empty">Aucun mouvement.</div></div>`}`;
   },
   membres(a){
     const L = [...a.membres].sort((x,y) => x.nom.localeCompare(y.nom));
     return `<div class="bar"><h2>Membres (${a.membres.length})</h2><button class="btn p" data-act="newMembre">+ Ajouter un membre</button></div>
-    ${a.membres.length > 5 ? `<label class="search">${ic('search')}<input id="qListe" placeholder="Rechercher un nom, un numéro, un téléphone" autocomplete="off"></label>` : ''}
-    ${L.length ? `<div class="rows">${L.map(m => { const s = situation(a, m), st = m.cotisant === false ? '' : s.reste > 0 ? 'bad' : 'ok'; return `<div class="row" data-fiche="${m.id}" data-q="${esc(cleQ(m))}"><div class="av ${st}">${esc(initiales(m.nom))}</div><div class="mid"><div class="t">${esc(m.nom)}</div><div class="s">N° ${esc(m.num)}${m.role && m.role !== 'Membre' ? ' · ' + esc(m.role) : ''}${m.lieu ? ' · ' + esc(m.lieu) : ''}</div></div><div class="end">${m.cotisant === false ? `<span class="tag mute">Non cotisant</span>` : s.reste > 0 ? `<span class="tag bad">${F(s.reste)}</span>` : `<span class="tag ok">À jour</span>`}${ic('chev','chev')}</div></div>`; }).join('')}</div>` : `<div class="rows"><div class="empty">Ajoutez les membres de l'association.</div></div>`}`;
+    ${a.membres.length > 5 ? `<label class="search">${ic('search')}<input id="qListe" aria-label="Rechercher un membre" placeholder="Rechercher un nom, un numéro, un téléphone" autocomplete="off"></label>` : ''}
+    ${L.length ? `<div class="rows">${L.map(m => { const s = situation(a, m), st = m.cotisant === false ? '' : s.reste > 0 ? 'bad' : 'ok'; return `<div class="row" tabindex="0" role="button" data-fiche="${m.id}" data-q="${esc(cleQ(m))}"><div class="av ${st}">${esc(initiales(m.nom))}</div><div class="mid"><div class="t">${esc(m.nom)}</div><div class="s">N° ${esc(m.num)}${m.role && m.role !== 'Membre' ? ' · ' + esc(m.role) : ''}${m.lieu ? ' · ' + esc(m.lieu) : ''}</div></div><div class="end">${m.cotisant === false ? `<span class="tag mute">Non cotisant</span>` : s.reste > 0 ? `<span class="tag bad">${F(s.reste)}</span>` : `<span class="tag ok">À jour</span>`}${ic('chev','chev')}</div></div>`; }).join('')}<div class="empty" id="aucunRes" style="display:none">Aucun membre trouvé.</div></div>` : `<div class="rows"><div class="empty">Ajoutez les membres de l'association.</div></div>`}`;
   },
   cotisations(a){
     const sit = a.membres.map(m => ({m, s:situation(a, m)})).sort((x,y) => y.s.reste - x.s.reste);
@@ -402,7 +403,7 @@ const VIEWS = {
     return `<div class="bar"><h2>Cotisations</h2><button class="btn p" data-act="newCotis">+ Encaisser</button></div>
     <div class="pills"><span class="pill">${F(num(a.cot))} <b>par mois</b></span>${num(a.droitAdh) > 0 ? `<span class="pill">Adhésion <b>${F(num(a.droitAdh))}</b></span>` : ''}<span class="pill"><b>${nOk}</b> à jour</span><span class="pill"><b>${nRet}</b> en retard</span></div>
     <div class="sec" style="margin-top:6px"><h3>Situation des membres</h3></div>
-    ${sit.length ? `<div class="rows">${sit.map(x => { const st = x.m.cotisant === false ? '' : x.s.reste > 0 ? 'bad' : 'ok'; return `<div class="row" data-fiche="${x.m.id}"><div class="av ${st}">${esc(initiales(x.m.nom))}</div><div class="mid"><div class="t">${esc(x.m.nom)}</div><div class="s">${x.m.cotisant === false ? 'Non cotisant' : x.s.reste > 0 ? 'Doit ' + F(x.s.reste) : x.s.reste < 0 ? 'Avance ' + F(-x.s.reste) : 'À jour'} · payé ${F(x.s.paye)} sur ${F(x.s.du)}${x.s.adhReste > 0 ? ' · adhésion ' + F(x.s.adhReste) : ''}</div></div><div class="end">${x.m.cotisant !== false ? `<button class="btn sm ${x.s.reste > 0 ? 'p' : ''}" data-cotis-for="${x.m.id}">Payer</button>` : ''}</div></div>`; }).join('')}</div>` : `<div class="rows"><div class="empty">Ajoutez d'abord des membres.</div></div>`}
+    ${sit.length ? `<div class="rows">${sit.map(x => { const st = x.m.cotisant === false ? '' : x.s.reste > 0 ? 'bad' : 'ok'; return `<div class="row" tabindex="0" role="button" data-fiche="${x.m.id}"><div class="av ${st}">${esc(initiales(x.m.nom))}</div><div class="mid"><div class="t">${esc(x.m.nom)}</div><div class="s">${x.m.cotisant === false ? 'Non cotisant' : x.s.reste > 0 ? 'Doit ' + F(x.s.reste) : x.s.reste < 0 ? 'Avance ' + F(-x.s.reste) : 'À jour'} · payé ${F(x.s.paye)} sur ${F(x.s.du)}${x.s.adhReste > 0 ? ' · adhésion ' + F(x.s.adhReste) : ''}</div></div><div class="end"><button class="btn sm ${x.s.reste > 0 ? 'p' : ''}" data-cotis-for="${x.m.id}">Payer</button></div></div>`; }).join('')}</div>` : `<div class="rows"><div class="empty">Ajoutez d'abord des membres.</div></div>`}
     <div class="sec"><h3>Derniers paiements</h3></div>
     ${C.length ? `<div class="rows">${C.map(c => `<div class="row ${c.annule ? 'void' : ''}" style="cursor:default"><div class="mid"><div class="t">${esc(mem(c.mid).nom)}</div><div class="s">${estAdh(c) ? "Droit d'adhésion · " : ''}${dFr(c.date)}${c.mode ? ' · ' + esc(c.mode) : ''}${c.note ? ' · ' + esc(c.note) : ''}${c.annule ? ' · annulé : ' + esc(c.annule) : ''}</div></div><div class="end"><span class="amt in">${F(num(c.montant))}</span>${!c.annule ? `${mem(c.mid).tel ? `<a class="btn sm" target="_blank" rel="noopener" href="${waLink(mem(c.mid).tel, msgRecu(a, mem(c.mid), num(c.montant), c.date, estAdh(c) ? "droit d'adhésion" : 'cotisation'))}">Reçu</a>` : ''}<button class="btn sm ghost" data-annule="cotis:${c.id}" aria-label="Annuler ce paiement">Annuler</button>` : ''}</div></div>`).join('')}</div>` : `<div class="rows"><div class="empty">Aucun paiement enregistré.</div></div>`}`;
   },
@@ -903,7 +904,8 @@ function reglagesBureau(a){
   return `<div class="card"><h3>Accès du bureau</h3><p class="lbl">Ces adresses peuvent gérer l'association. La personne crée son compte ASSOMOAYE avec la même adresse, puis confirme son e-mail.</p><div class="list">${meta.bureauEmails.map(e => `<div class="item"><span>${esc(e)}</span>${prop && e !== mail(USERX) ? `<button class="btn sm ghost" style="color:var(--bad)" data-retirer-bureau="${esc(e)}">Retirer</button>` : ''}</div>`).join('')}</div>${prop ? `<button class="btn sm" style="margin-top:10px" data-act="ajoutBureau">+ Ajouter une adresse</button>` : '<p class="lbl">Seul le créateur de l\'association peut changer cette liste.</p>'}</div>`;
 }
 function loginView(){
-  return `<header class="top" style="padding-bottom:26px"><div class="wrap home-hero" style="padding:20px 0 0"><div class="brand">ASSOMOAYE · ${VERSION}</div><h1 style="margin-top:8px">Espace du bureau</h1><p style="color:rgba(255,255,255,.85);margin:10px 0 0">Président, trésorier, secrétaire : connectez-vous pour gérer votre association. Les membres, eux, ouvrent le lien personnel reçu par WhatsApp.</p></div></header>
+  document.body.classList.remove('inapp');
+  return `<header class="top" style="padding-bottom:26px"><div class="wrap home-hero" style="padding-top:20px;padding-bottom:0"><div class="brand">ASSOMOAYE · ${VERSION}</div><h1 style="margin-top:8px">Espace du bureau</h1><p style="color:rgba(255,255,255,.85);margin:10px 0 0">Président, trésorier, secrétaire : connectez-vous pour gérer votre association. Les membres, eux, ouvrent le lien personnel reçu par WhatsApp.</p></div></header>
   <main><div class="wrap" style="max-width:520px"><form id="frmLogin" class="card" novalidate><label class="f" for="lgMail">Adresse e-mail</label><input id="lgMail" type="email" autocomplete="email"><label class="f" for="lgPass">Mot de passe (6 caractères minimum)</label><input id="lgPass" type="password" autocomplete="current-password"><div class="actions" style="justify-content:flex-start;margin-top:16px"><button class="btn p" type="submit">Se connecter</button><button class="btn" type="button" data-act="creerCompte">Créer un compte</button><button class="btn ghost" type="button" data-act="oubli">Mot de passe oublié</button></div></form>
   <p class="lbl" style="margin-top:16px"><a href="?local=1" style="color:inherit">Utiliser la version d'essai sur cet appareil, sans compte</a></p></div></main>`;
 }
@@ -970,6 +972,7 @@ function assoMembre(P){
   return a;
 }
 function renderMembre(){
+  document.body.classList.remove('inapp');
   const a = A(), m = a.membres[0], s = situation(a, m);
   document.getElementById('app').innerHTML = `<header class="top" style="padding-bottom:22px"><div class="wrap"><div class="brand">ASSOMOAYE · Espace membre</div><div class="asso-name">${esc(a.nom)}</div><div class="asso-sub">${esc([a.sigle, a.ville].filter(Boolean).join(' · '))}</div></div></header>
   <main><div class="wrap"><section class="hero"><div><div class="lbl">N° ${esc(m.num)}</div><div class="big" style="font-size:clamp(28px,7vw,44px);white-space:normal">${esc(m.nom)}</div><div style="margin-top:12px">${m.cotisant === false ? '<span class="tag mute">Personne à charge</span>' : s.reste > 0 ? `<span class="tag bad">Reste à payer : ${F(s.reste)}</span>` : `<span class="tag ok">À jour au ${dFr(today())}</span>`}</div></div>
@@ -1012,8 +1015,9 @@ document.addEventListener('submit', e => {
   if (r === false) return;
   if (r !== 'keep'){ closeModal(); save(); render(); }
 });
+document.addEventListener('keydown', e => { const r = e.target.closest && e.target.closest('.row[data-fiche]'); if (r && e.target === r && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); ficheMembre(r.dataset.fiche); } });
 document.addEventListener('input', e => { if (e.target.id === 'qListe') filtrerListe(e.target.value); });
-let LARGE = window.innerWidth >= 900; window.addEventListener('resize', () => { const l = window.innerWidth >= 900; if (l !== LARGE){ LARGE = l; if (A() && !MEMBRE && !document.querySelector('.ov')) render(); } });
+let LARGE = window.innerWidth >= 900; window.addEventListener('resize', () => { const l = window.innerWidth >= 900; if (l !== LARGE){ LARGE = l; if (A() && !MEMBRE){ if (document.querySelector('.ov')) window._rerender = true; else render(); } } });
 document.addEventListener('change', e => {
   if (e.target.id === 'rapMois'){ window._rapMois = e.target.value; render(); }
   if (e.target.id === 'waveQr'){ chargerQr(e.target.files && e.target.files[0]); return; }
