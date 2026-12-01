@@ -259,7 +259,7 @@ label.f{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-b
    charges, ajustements). Aucun solde saisi à la main.
    Format de données identique aux sauvegardes V30.
    ========================================================= */
-const VERSION = 'V2.17';
+const VERSION = 'V2.18';
 const LS_DATA = 'moayes_v2_data', LS_CFG = 'moayes_v2_cfg', LS_PIN = 'moayes_v2_pins', LS_TS = 'moayes_v2_ts';
 const FIREBASE_CONFIG = {
   apiKey:"AIzaSyCFIEAfd7ssJHbUWUYjCCqcgQ5HmUh9XFI", authDomain:"moayes-industrie.firebaseapp.com",
@@ -2408,7 +2408,8 @@ function logLocal(action, role){
 async function doLogin(){
   const lock = +sessionStorage.getItem('moayes_v2_lock') || 0;
   if (Date.now() < lock){ $('#lerr').textContent = `Trop d'essais. Réessayez dans ${Math.ceil((lock-Date.now())/1000)} s.`; return; }
-  const p = await pins(), v = $('#pin').value;
+  let p = await pins(); const v = $('#pin').value;
+  if (await hash(v) !== p[window._role]){ $('#lerr').textContent = 'Vérification des codes à jour…'; if (await refreshPins()) p = await pins(); }
   const cl = compteLocal();
   if (cl.role && window._role !== cl.role){ $('#lerr').textContent = `Cet appareil est relié au compte de ${cl.nom} : choisissez le rôle « ${ROLES[cl.role] ? ROLES[cl.role].name : cl.role} ».`; $('#pin').value = ''; return; }
   if (await hash(v) === p[window._role]){
@@ -2431,19 +2432,46 @@ function verifySession(){
   const lh = sessionStorage.getItem('moayes_v2_lh');
   if (USER && DATA._pinsV2 && DATA._pinsV2[USER] && lh && DATA._pinsV2[USER] !== lh){ toast('Le code ' + ROLES[USER].name + ' a été changé : reconnectez-vous'); logout(); }
 }
+/* V2.18 : un code changé ici n'est jamais effacé par une copie plus ancienne venue d'un autre appareil */
+function mergePinsInto(d){
+  const lt = (DATA && DATA._pinsT) || {}, lp = (DATA && DATA._pinsV2) || {};
+  let keep = false;
+  d._pinsT = Object.assign({}, d._pinsT || {}); d._pinsV2 = Object.assign({}, d._pinsV2 || {});
+  for (const r of Object.keys(lt)) if (lp[r] && (lt[r] || 0) > (d._pinsT[r] || 0)){ d._pinsV2[r] = lp[r]; d._pinsT[r] = lt[r]; keep = true; }
+  return keep;
+}
 function applyRemote(d, ts, src){
+  const keepPins = mergePinsInto(d);
   DATA = sanitize(d); CACHE = null; TOUR = null;
   try { localStorage.setItem(LS_DATA, JSON.stringify(DATA)); } catch(e){}
   localStorage.setItem(LS_TS, String(ts || 0));
   verifySession();
+  if (keepPins) save();   // renvoie le code le plus récent aux autres appareils
   if (USER && !document.querySelector('.md')) render();
+}
+/* V2.18 : avant de refuser un code, lire les codes à jour dans le cloud (sinon un code changé ailleurs n'arrive qu'après connexion) */
+function refreshPins(){
+  if (!CFG.fbAuto) return Promise.resolve(false);
+  const lire = fbReady().then(() => Promise.all(['_pinsV2','_pinsT','_lastSaved'].map(k => _db.ref(CFG.fbPath + '/' + k).once('value').then(x => x.val()))))
+    .then(([rp, rt, rts]) => {
+      if (!rp) return false;
+      rt = rt || {}; const lt = DATA._pinsT || {}, lp = DATA._pinsV2 || {}, localTs = +localStorage.getItem(LS_TS) || 0;
+      let ch = false;
+      for (const r of Object.keys(rp)){
+        const plusRecent = (rt[r] || 0) > (lt[r] || 0) || (!rt[r] && !lt[r] && (rts || 0) > localTs);
+        if (plusRecent && rp[r] !== lp[r]){ lp[r] = rp[r]; if (rt[r]) lt[r] = rt[r]; ch = true; }
+      }
+      if (ch){ DATA._pinsV2 = lp; DATA._pinsT = lt; try { localStorage.setItem(LS_DATA, JSON.stringify(DATA)); } catch(e){} }
+      return ch;
+    }).catch(() => false);
+  return Promise.race([lire, new Promise(ok => setTimeout(() => ok(false), 6000))]);
 }
 function logout(){ sessionStorage.removeItem('moayes_v2_user'); sessionStorage.removeItem('moayes_v2_lh'); USER = null; loginScreen(); }
 function changePin(role){
   form('Nouveau code · ' + ROLES[role].name, [{k:'a', label:'Nouveau code (4 à 8 chiffres)', type:'password'}, {k:'b', label:'Confirmer', type:'password'}], v => {
     if (!/^\d{4,8}$/.test(v.a) || v.a !== v.b){ toast('Codes invalides ou différents'); return false; }
     hash(v.a).then(async h => { const p = JSON.parse(localStorage.getItem(LS_PIN) || '{}'); p[role] = h; localStorage.setItem(LS_PIN, JSON.stringify(p));
-      DATA._pinsV2 = Object.assign({}, DATA._pinsV2 || {}, {[role]: h}); if (role === USER) sessionStorage.setItem('moayes_v2_lh', h);
+      DATA._pinsV2 = Object.assign({}, DATA._pinsV2 || {}, {[role]: h}); DATA._pinsT = Object.assign({}, DATA._pinsT || {}, {[role]: Date.now()}); if (role === USER) sessionStorage.setItem('moayes_v2_lh', h);
       audit('sécurité','changement de code','',ROLES[role].name,''); save(); checkDefaultPins(); toast('✅ Code modifié sur tous les appareils'); });
   });
 }
