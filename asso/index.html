@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Asso Pro</title>
+<title>ASSOMOAYE</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -79,7 +79,7 @@ pre.rap{white-space:pre-wrap;background:var(--bg);border-radius:10px;padding:14p
 </style>
 </head>
 <body>
-<div id="app"><div class="wrap" style="padding-top:40px">Chargement d'Asso Pro…</div></div>
+<div id="app"><div class="wrap" style="padding-top:40px">Chargement d'ASSOMOAYE…</div></div>
 <div id="layer"></div>
 <div class="toast" id="toast"></div>
 <script>
@@ -181,13 +181,13 @@ function render(){
   const app = document.getElementById('app');
   const a = A();
   if (!a){ app.innerHTML = homeView(); return; }
-  app.innerHTML = `<header class="top"><div class="wrap"><div class="row1"><div><div class="brand">Asso Pro</div><div class="asso-name">${esc(a.nom)}</div><div class="asso-sub">${esc([a.sigle, a.ville].filter(Boolean).join(' · '))}${a.president ? ' · Président : ' + esc(a.president) : ''}</div></div><button class="btn sm ghost" style="color:#fff;border-color:rgba(255,255,255,.4)" data-act="home">Mes associations</button></div>
+  app.innerHTML = `<header class="top"><div class="wrap"><div class="row1"><div><div class="brand">ASSOMOAYE</div><div class="asso-name">${esc(a.nom)}</div><div class="asso-sub">${esc([a.sigle, a.ville].filter(Boolean).join(' · '))}${a.president ? ' · Président : ' + esc(a.president) : ''}</div></div><button class="btn sm ghost" style="color:#fff;border-color:rgba(255,255,255,.4)" data-act="home">Mes associations</button></div>
   <nav class="tabs" aria-label="Rubriques">${TABS.map(([k,l]) => `<button data-tab="${k}" class="${TAB === k ? 'on' : ''}">${l}</button>`).join('')}</nav></div></header>
   <main><div class="wrap"><div class="demo">Version d'essai : les données restent sur cet appareil. La version en ligne partagée entre tous les membres viendra après validation.</div>${VIEWS[TAB](a)}</div></main>`;
 }
 
 function homeView(){
-  return `<header class="top" style="padding-bottom:26px"><div class="wrap home-hero" style="padding:20px 0 0"><div class="brand">Asso Pro · ${VERSION}</div><h1 style="margin-top:8px">La caisse de votre association, claire pour tous les membres</h1><p style="color:rgba(255,255,255,.85);margin:10px 0 0">Membres, cotisations, caisse, événements et réunions, avec reçus et relances par WhatsApp.</p></div></header>
+  return `<header class="top" style="padding-bottom:26px"><div class="wrap home-hero" style="padding:20px 0 0"><div class="brand">ASSOMOAYE · ${VERSION}</div><h1 style="margin-top:8px">La caisse de votre association, claire pour tous les membres</h1><p style="color:rgba(255,255,255,.85);margin:10px 0 0">Membres, cotisations, caisse, événements et réunions, avec reçus et relances par WhatsApp.</p></div></header>
   <main><div class="wrap"><div class="bar"><h2>Mes associations</h2><button class="btn p" data-act="newAsso">+ Créer une association</button></div>
   ${S.assos.length ? `<div class="assos">${S.assos.map(a => `<button class="card asso-card" data-open="${esc(a.id)}"><h3>${esc(a.nom)}</h3><div class="lbl">${esc([a.sigle, a.ville].filter(Boolean).join(' · ') || '—')}</div><div style="margin-top:12px;display:flex;justify-content:space-between;gap:8px"><span>${a.membres.length} membre${a.membres.length > 1 ? 's' : ''}</span><b class="amt">${F(soldeCaisse(a))}</b></div></button>`).join('')}</div>`
    : `<div class="card empty"><p>Aucune association pour le moment.</p><p><button class="btn p" data-act="newAsso">Créer la première</button> <button class="btn" data-act="exemple">Voir un exemple</button></p></div>`}
@@ -249,7 +249,7 @@ const VIEWS = {
   reglages(a){
     return `<div class="grid"><div class="card"><h3>L'association</h3><p class="lbl">Nom, sigle, ville, président, cotisation mensuelle.</p><button class="btn" data-act="editAsso">Modifier les informations</button></div>
     <div class="card"><h3>Sauvegarde</h3><p class="lbl">Copiez vos données pour les garder ou les transférer sur un autre appareil.</p><div class="actions" style="justify-content:flex-start"><button class="btn" data-act="export">Copier la sauvegarde</button><button class="btn" data-act="import">Restaurer</button></div></div>
-    <div class="card"><h3>Supprimer l'association</h3><p class="lbl">Efface toutes ses données de cet appareil.</p><button class="btn" style="color:var(--bad)" data-act="delAsso">Supprimer</button></div></div><p class="lbl" style="margin-top:18px">Asso Pro ${VERSION}</p>`;
+    <div class="card"><h3>Supprimer l'association</h3><p class="lbl">Efface toutes ses données de cet appareil.</p><button class="btn" style="color:var(--bad)" data-act="delAsso">Supprimer</button></div></div><p class="lbl" style="margin-top:18px">ASSOMOAYE ${VERSION}</p>`;
   }
 };
 
