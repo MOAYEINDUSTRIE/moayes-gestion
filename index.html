@@ -259,7 +259,7 @@ label.f{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-b
    charges, ajustements). Aucun solde saisi à la main.
    Format de données identique aux sauvegardes V30.
    ========================================================= */
-const VERSION = 'V2.15';
+const VERSION = 'V2.16';
 const LS_DATA = 'moayes_v2_data', LS_CFG = 'moayes_v2_cfg', LS_PIN = 'moayes_v2_pins', LS_TS = 'moayes_v2_ts';
 const FIREBASE_CONFIG = {
   apiKey:"AIzaSyCFIEAfd7ssJHbUWUYjCCqcgQ5HmUh9XFI", authDomain:"moayes-industrie.firebaseapp.com",
@@ -728,8 +728,9 @@ function saveTour(){
   const a = TOUR.rows.filter(r => r.qty > 0 || r.reg > 0);
   const pots = a.reduce((s,r)=>s+r.qty,0), kg = pots*CFG.poids, st = calc().stockKg;
   const doIt = () => {
-    const h = nowH(), u = 'GOLI — '+ROLES[USER].name;
+    const h = nowH(), u = 'GOLI — '+ROLES[USER].name, recus = [];
     a.forEach(r => {
+      recus.push({id:r.id, date:TOUR.date, qty:r.qty > 0 ? r.qty : 0, montant:r.qty*CFG.prix, paye:Math.min(r.paid, r.qty*CFG.prix), reg:r.reg > 0 ? r.reg : 0});
       const c = clientById(r.id);
       if (r.qty > 0){
         const m = r.qty*CFG.prix, e = Math.min(r.paid, m);
@@ -745,7 +746,7 @@ function saveTour(){
     audit('ventes','tournée', '', `${a.length} lignes · ${pots} pots`, '');
     if (kg > st + 0.01) audit('ventes','vente sur stock insuffisant', String(Math.round(st)), `${pots} pots livrés`, '');
     save(); toast(`✅ Tournée enregistrée : ${pots} pots, ${a.length} client(s)`);
-    TOUR = null; render();
+    TOUR = null; render(); proposerRecus(recus);
   };
   if (kg > st + 0.01) confirmBox(`Le stock calculé (${F(st/CFG.poids)} pots) est inférieur à la tournée (${pots} pots). Une production n'a peut-être pas été saisie. Enregistrer quand même ?`, doIt, 'Enregistrer');
   else doIt();
@@ -878,7 +879,7 @@ function addReglement(id){
   ], v => {
     if (v.montant <= 0) { toast('Montant invalide'); return false; }
     const enreg = () => { DATA.reglements.push({date:v.date, client:c.nom, idClient:c.id, montant:v.montant, creditAvant:cr, creditApres:cr-v.montant, mode:v.mode, obs:v.obs, heure:nowH(), user:'GOLI — '+ROLES[USER].name});
-      toast(`✅ ${FC(v.montant)} encaissés`); };
+      toast(`✅ ${FC(v.montant)} encaissés`); proposerRecus([{id:c.id, date:v.date, reg:v.montant}]); };
     // montant supérieur à la dette : on demande confirmation (évite les soldes négatifs par erreur de frappe)
     if (v.montant > Math.max(cr, 0)){
       confirmBox(`${esc(c.nom)} ne doit que <b>${FC(Math.max(cr, 0))}</b>. Enregistrer <b>${FC(v.montant)}</b> quand même ?<br><span class="small muted">Le client aura une avance de ${FC(v.montant - Math.max(cr, 0))}.</span>`, () => { enreg(); save(); render(); }, 'Enregistrer');
@@ -936,7 +937,7 @@ function editVente(i){
        remiseType:rm?x.remType:'', remiseValeur:x.remise, remiseMontant:rm, remiseMotif:x.motif, remiseUser:rm?'GOLI — '+ROLES[USER].name:'',
        encaisse:e, paye:e>0?'O':'N', mode:x.mode, canal:x.canal, livreur:norm(x.livreur), obs:x.obs});
     if (!v && x.qty*CFG.poids > calc().stockKg + 0.01) audit('ventes','vente sur stock insuffisant','',`${c.nom} · ${x.qty} pots`,c.id);
-    if (v){ audit('ventes','modification', v, o, c.id); DATA.ventes[i] = o; } else DATA.ventes.push(o);
+    if (v){ audit('ventes','modification', v, o, c.id); DATA.ventes[i] = o; } else { DATA.ventes.push(o); proposerRecus([{id:c.id, date:o.date, qty:o.qty, montant:m, paye:e}]); }
   }, del);
 }
 function delItem(col, i){
@@ -1918,13 +1919,51 @@ function waNum(t){ let d = String(t||'').replace(/\D/g,''); if (d.startsWith('00
 function waRelance(id){
   const c = clientById(id), cr = creditOf(id);
   /* on ne demande un règlement que s'il reste réellement une somme due */
-  const ent = (DATA.entreprise||{}).nom || "MOAYÉ'S INDUSTRIE", le = today().split("-").reverse().join("/");
+  const ent = entNom(), le = dFr(today()), bj = bonjour(c);
+  const dp = dernierPaiement(id), recent = dp && dp.date >= addDays(today(), -7);
   const msg = cr > 0
-    ? `Bonjour ${c.nom},\n\n${ent} vous remercie pour votre confiance.\nÀ la date du ${le}, le solde de votre compte client s'élève à ${FC(cr)}.\nNous vous remercions de bien vouloir procéder à son règlement.\n\nCordialement,\n${ent}`
+    ? (recent
+      ? `${bj},\n\n${ent} vous remercie pour votre versement de ${FC(dp.montant)} du ${dFr(dp.date)}.\nÀ la date du ${le}, il reste ${FC(cr)} à régler sur votre compte client.\nNous vous remercions de bien vouloir procéder au règlement du reste.\n\nCordialement,\n${ent}`
+      : `${bj},\n\n${ent} vous remercie pour votre confiance.\nÀ la date du ${le}, le solde de votre compte client s'élève à ${FC(cr)}.\nNous vous remercions de bien vouloir procéder à son règlement.\n\nCordialement,\n${ent}`)
     : cr < 0
-      ? `Bonjour ${c.nom},\n\n${ent} vous remercie pour votre confiance.\nÀ la date du ${le}, votre compte client présente une avance de ${FC(-cr)} en votre faveur.\n\nCordialement,\n${ent}`
-      : `Bonjour ${c.nom},\n\nNous vous informons qu'à la date du ${le}, votre compte client est soldé.\n${ent} vous remercie pour votre fidélité.\n\nCordialement,\n${ent}`;
+      ? `${bj},\n\n${ent} vous remercie pour votre confiance.\nÀ la date du ${le}, votre compte client présente une avance de ${FC(-cr)} en votre faveur.\n\nCordialement,\n${ent}`
+      : `${bj},\n\nNous vous informons qu'à la date du ${le}, votre compte client est soldé.\n${ent} vous remercie pour votre fidélité.\n\nCordialement,\n${ent}`;
   openExt(`https://wa.me/${waNum(c.tel)}?text=${encodeURIComponent(msg)}`);
+}
+/* ---------- REÇUS WHATSAPP (V2.16) : proposés dès que le solde d'un client change ---------- */
+function entNom(){ return (DATA.entreprise||{}).nom || "MOAYÉ'S INDUSTRIE"; }
+function dFr(d){ return String(d||'').split('-').reverse().join('/'); }
+function bonjour(c){ return c && c.nom ? `Bonjour ${c.nom}` : 'Bonjour'; }
+function dernierPaiement(id){
+  let best = null;
+  const voir = (date, heure, montant) => { if (montant > 0 && (!best || date > best.date || (date === best.date && (heure||'') > (best.heure||'')))) best = {date, heure, montant}; };
+  const c = clientById(id), nm = c ? norm(c.nom) : null, lui = o => o.idClient ? o.idClient === id : (nm && norm(o.client) === nm);
+  DATA.reglements.forEach(r => { if (lui(r)) voir(r.date, r.heure, num(r.montant)); });
+  DATA.ventes.forEach(v => { if (lui(v)) voir(v.date, v.heure, enc(v)); });
+  return best;
+}
+function soldeTxt(cr){ return cr > 0 ? `Solde restant à régler sur votre compte : ${FC(cr)}.` : cr < 0 ? `Votre compte présente une avance de ${FC(-cr)} en votre faveur.` : `Votre compte client est soldé.`; }
+function recuMsg(r){
+  const c = clientById(r.id), cr = creditOf(r.id), ent = entNom(), le = dFr(r.date), L = [];
+  if (r.qty > 0) L.push(`Livraison du ${le} : ${r.qty} pot${r.qty > 1 ? 's' : ''} d'attiéké pour ${FC(r.montant)}` + (r.paye >= r.montant ? ', réglée comptant.' : r.paye > 0 ? `, dont ${FC(r.paye)} payés.` : ', à crédit.'));
+  if (r.reg > 0) L.push(`Nous accusons réception de votre paiement de ${FC(r.reg)} du ${le}.`);
+  return `${bonjour(c)},\n\n${L.join('\n')}\n${soldeTxt(cr)}\n\n${ent} vous remercie pour votre fidélité.\n\nCordialement,\n${ent}`;
+}
+let RECUS = [];
+function proposerRecus(list){
+  RECUS = list.filter(r => { const c = clientById(r.id); return c && waNum(c.tel).length >= 11; });
+  if (RECUS.length) setTimeout(afficherRecus, 200);
+}
+function afficherRecus(){
+  if (!RECUS.length){ closeModal(); return; }
+  modal(`<h2>📲 Reçus WhatsApp</h2><p class="small muted">Le solde ${RECUS.length > 1 ? 'de ces clients' : 'de ce client'} vient de changer. ${RECUS.length > 1 ? 'Envoyez-leur' : 'Envoyez-lui'} le reçu pour qu'${RECUS.length > 1 ? 'ils aient' : 'il ait'} toujours le bon montant.</p>
+    ${RECUS.map((r,i) => `<div class="row" style="justify-content:space-between;gap:8px;margin:10px 0"><span>${esc(clientById(r.id).nom)}<br><span class="small muted">${(cr => cr > 0 ? 'Doit ' + FC(cr) : cr < 0 ? 'Avance de ' + FC(-cr) : 'Compte soldé')(creditOf(r.id))}</span></span><button class="btn p sm" onclick="envoyerRecu(${i})">Envoyer</button></div>`).join('')}
+    <div class="act"><button class="btn" onclick="RECUS=[];closeModal()">Plus tard</button></div>`);
+}
+function envoyerRecu(i){
+  const r = RECUS[i]; if (!r) return;
+  openExt(`https://wa.me/${waNum(clientById(r.id).tel)}?text=${encodeURIComponent(recuMsg(r))}`);
+  RECUS.splice(i, 1); afficherRecus();
 }
 function waBilan(d){
   const t = d || today(), K = calc();
