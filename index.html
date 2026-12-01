@@ -259,7 +259,7 @@ label.f{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-b
    charges, ajustements). Aucun solde saisi à la main.
    Format de données identique aux sauvegardes V30.
    ========================================================= */
-const VERSION = 'V2.18';
+const VERSION = 'V2.19';
 const LS_DATA = 'moayes_v2_data', LS_CFG = 'moayes_v2_cfg', LS_PIN = 'moayes_v2_pins', LS_TS = 'moayes_v2_ts';
 const FIREBASE_CONFIG = {
   apiKey:"AIzaSyCFIEAfd7ssJHbUWUYjCCqcgQ5HmUh9XFI", authDomain:"moayes-industrie.firebaseapp.com",
@@ -2421,7 +2421,7 @@ async function doLogin(){
     const f = (+sessionStorage.getItem('moayes_v2_fail') || 0) + 1; sessionStorage.setItem('moayes_v2_fail', f);
     logLocal(f >= 5 ? 'connexion verrouillée (5 échecs)' : 'échec de connexion', window._role);
     if (f >= 5){ sessionStorage.setItem('moayes_v2_lock', Date.now() + 60000); sessionStorage.setItem('moayes_v2_fail', 0); $('#lerr').textContent = '5 codes faux : accès bloqué 1 minute.'; }
-    else $('#lerr').textContent = `Code incorrect (${f}/5)`;
+    else $('#lerr').textContent = `Code incorrect (${f}/5)` + (PIN_DIAG ? ' — ' + PIN_DIAG : '');
     $('#pin').value = '';
   }
 }
@@ -2450,21 +2450,24 @@ function applyRemote(d, ts, src){
   if (USER && !document.querySelector('.md')) render();
 }
 /* V2.18 : avant de refuser un code, lire les codes à jour dans le cloud (sinon un code changé ailleurs n'arrive qu'après connexion) */
+let PIN_DIAG = '';
 function refreshPins(){
-  if (!CFG.fbAuto) return Promise.resolve(false);
+  PIN_DIAG = '';
+  if (!CFG.fbAuto){ PIN_DIAG = 'synchronisation désactivée sur cet appareil'; return Promise.resolve(false); }
   const lire = fbReady().then(() => Promise.all(['_pinsV2','_pinsT','_lastSaved'].map(k => _db.ref(CFG.fbPath + '/' + k).once('value').then(x => x.val()))))
     .then(([rp, rt, rts]) => {
-      if (!rp) return false;
+      if (!rp){ PIN_DIAG = 'aucun code enregistré en ligne'; return false; }
       rt = rt || {}; const lt = DATA._pinsT || {}, lp = DATA._pinsV2 || {}, localTs = +localStorage.getItem(LS_TS) || 0;
       let ch = false;
       for (const r of Object.keys(rp)){
         const plusRecent = (rt[r] || 0) > (lt[r] || 0) || (!rt[r] && !lt[r] && (rts || 0) > localTs);
         if (plusRecent && rp[r] !== lp[r]){ lp[r] = rp[r]; if (rt[r]) lt[r] = rt[r]; ch = true; }
       }
+      if (!ch) PIN_DIAG = 'aucun code plus récent en ligne';
       if (ch){ DATA._pinsV2 = lp; DATA._pinsT = lt; try { localStorage.setItem(LS_DATA, JSON.stringify(DATA)); } catch(e){} }
       return ch;
-    }).catch(() => false);
-  return Promise.race([lire, new Promise(ok => setTimeout(() => ok(false), 6000))]);
+    }).catch(e => { PIN_DIAG = 'codes en ligne inaccessibles : ' + fbShort(e); return false; });
+  return Promise.race([lire, new Promise(ok => setTimeout(() => { if (!PIN_DIAG) PIN_DIAG = 'pas de réponse du serveur'; ok(false); }, 6000))]);
 }
 function logout(){ sessionStorage.removeItem('moayes_v2_user'); sessionStorage.removeItem('moayes_v2_lh'); USER = null; loginScreen(); }
 function changePin(role){
