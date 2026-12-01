@@ -2,7 +2,7 @@ name: Application Android ASSOMOAYE (APK)
 
 on:
   push:
-    branches: [main, assomoaye-apk]
+    branches: [main]
     paths:
       - 'android-asso/**'
       - '.github/workflows/android-asso-apk.yml'
