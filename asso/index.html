@@ -93,9 +93,10 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 {
 /* ================= DONNÉES (version d'essai : stockées sur cet appareil) ================= */
 const KEY = 'assopro_v1';
-const VERSION = 'V2.0';
+const VERSION = 'V2.1';
 let S = load();
 let TAB = 'accueil';
+function genCode(){ const A = 'abcdefghijkmnpqrstuvwxyz23456789', b = new Uint8Array(16); try { crypto.getRandomValues(b); } catch(e){ for (let i = 0; i < 16; i++) b[i] = Math.floor(Math.random()*256); } return Array.from(b, x => A[x % 32]).join(''); }
 const okId = v => /^[a-z0-9]{4,20}$/.test(String(v));
 const okDate = v => /^\d{4}-\d{2}-\d{2}$/.test(String(v));
 function norm(a){
@@ -103,7 +104,7 @@ function norm(a){
   const fixId = x => { if (!okId(x.id)) x.id = uid(); return x; };
   const fixDate = x => { if (!okDate(x.date)) x.date = today(); return x; };
   fixId(a); a.nom = String(a.nom || 'Association'); a.cot = num(a.cot); if (!/^\d{4}-\d{2}$/.test(String(a.debut))) a.debut = today().slice(0,7);
-  a.membres = arr(a.membres).map(fixId).map(m => { m.nom = String(m.nom || 'Membre'); if (m.adh && !okDate(m.adh)) m.adh = ''; if (!/^[a-z0-9]{10}$/.test(String(m.code || ''))) m.code = Array.from({length:10}, () => 'abcdefghijkmnpqrstuvwxyz23456789'[Math.floor(Math.random()*32)]).join(''); if (m.cotisant === undefined) m.cotisant = true; m.cotisant = !!m.cotisant; if (m.chef && !okId(m.chef)) m.chef = ''; if (m.fam && !okId(m.fam)) m.fam = ''; return m; });
+  a.membres = arr(a.membres).map(fixId).map(m => { m.nom = String(m.nom || 'Membre'); if (m.adh && !okDate(m.adh)) m.adh = ''; if (!/^[a-z0-9]{16}$/.test(String(m.code || ''))) m.code = genCode(); if (m.cotisant === undefined) m.cotisant = true; m.cotisant = !!m.cotisant; if (m.chef && !okId(m.chef)) m.chef = ''; if (m.fam && !okId(m.fam)) m.fam = ''; return m; });
   a.familles = arr(a.familles).map(fixId).map(f => { f.nom = String(f.nom || 'Famille'); return f; });
   a.docs = a.docs && typeof a.docs === 'object' ? a.docs : {}; a.docs.statuts = String(a.docs.statuts || ''); a.docs.reglement = String(a.docs.reglement || '');
   a.mutuelle = !!a.mutuelle;
@@ -235,7 +236,7 @@ const VIEWS = {
   },
   membres(a){
     return `<div class="bar"><h2>Membres (${a.membres.length})</h2><button class="btn p" data-act="newMembre">+ Ajouter un membre</button></div>
-    <div class="card">${a.membres.length ? `<div class="list">${[...a.membres].sort((x,y) => x.nom.localeCompare(y.nom)).map(m => { const s = situation(a, m); return `<div class="item"><div><div class="t">${esc(m.nom)} ${m.role && m.role !== 'Membre' ? `<span class="tag mute">${esc(m.role)}</span>` : ''}</div><div class="s">N° ${esc(m.num)}${m.tel || m.lieu ? ' · ' : ''}${esc([m.tel, m.lieu].filter(Boolean).join(' · '))}${m.adh ? ' · depuis ' + dFr(m.adh) : ''}${m.cotisant === false ? ' · non cotisant' : ''}</div></div><div class="actions">${m.cotisant === false ? `<span class="tag mute">Non cotisant</span>` : s.reste > 0 ? `<span class="tag bad">Doit ${F(s.reste)}</span>` : `<span class="tag ok">À jour</span>`}<button class="btn sm" data-carte="${m.id}">Carte</button><button class="btn sm" data-carnet="${m.id}">Carnet</button>${CLOUD && m.tel ? `<a class="btn sm" target="_blank" rel="noopener" href="${waLink(m.tel, msgLien(a, m))}">Lien</a>` : ''}<button class="btn sm" data-edit-membre="${m.id}">Modifier</button></div></div>`; }).join('')}</div>` : `<div class="empty">Ajoutez les membres de l'association.</div>`}</div>`;
+    <div class="card">${a.membres.length ? `<div class="list">${[...a.membres].sort((x,y) => x.nom.localeCompare(y.nom)).map(m => { const s = situation(a, m); return `<div class="item"><div><div class="t">${esc(m.nom)} ${m.role && m.role !== 'Membre' ? `<span class="tag mute">${esc(m.role)}</span>` : ''}</div><div class="s">N° ${esc(m.num)}${m.tel || m.lieu ? ' · ' : ''}${esc([m.tel, m.lieu].filter(Boolean).join(' · '))}${m.adh ? ' · depuis ' + dFr(m.adh) : ''}${m.cotisant === false ? ' · non cotisant' : ''}</div></div><div class="actions">${m.cotisant === false ? `<span class="tag mute">Non cotisant</span>` : s.reste > 0 ? `<span class="tag bad">Doit ${F(s.reste)}</span>` : `<span class="tag ok">À jour</span>`}<button class="btn sm" data-carte="${m.id}">Carte</button><button class="btn sm" data-carnet="${m.id}">Carnet</button>${CLOUD && m.tel && a.cartesPub.includes(cleCarte(m)) ? `<a class="btn sm" target="_blank" rel="noopener" href="${waLink(m.tel, msgLien(a, m))}">Lien</a>` : ''}<button class="btn sm" data-edit-membre="${m.id}">Modifier</button></div></div>`; }).join('')}</div>` : `<div class="empty">Ajoutez les membres de l'association.</div>`}</div>`;
   },
   cotisations(a){
     const sit = a.membres.map(m => ({m, s:situation(a, m)})).sort((x,y) => y.s.reste - x.s.reste);
@@ -410,7 +411,7 @@ const ACT = {
   newEv(){ evForm(); },
   newReu(){ reuForm(); },
   newFam(){ famForm(); },
-  logout(){ AUTH.signOut(); },
+  logout(){ if (DIRTY.size || Object.keys(lireAttente()).length){ confirmer("Des modifications ne sont pas encore enregistrées en ligne. Elles resteront sur cet appareil et partiront à votre prochaine connexion. Se déconnecter quand même ?", () => AUTH.signOut(), 'Se déconnecter'); return; } AUTH.signOut(); },
   creerCompte(){ creerCompte(); },
   oubli(){ oubli(); },
   importer(){ importerLocal(); },
@@ -471,7 +472,7 @@ function membreForm(m){
         if (v.lien === 'Chef de ménage') v.lien = 'Autre';
       }
     }
-    if (m) Object.assign(m, v); else { a.membres.push({id:uid(), ...v}); numeroter(a); }
+    if (m) Object.assign(m, v); else { a.membres.push({id:uid(), ...v, code:genCode()}); numeroter(a); }
     toast(m ? 'Membre modifié' : 'Membre ajouté');
   }, m ? `<div class="act" style="justify-content:flex-start"><button type="button" class="btn sm ghost" style="color:var(--bad)" data-del-membre="${m.id}">Retirer ce membre</button></div>` : '');
 }
@@ -621,11 +622,11 @@ function ecouter(u){
       const d = ch.doc.data(); META[id] = {owner:d.owner, bureauEmails:Array.isArray(d.bureauEmails) ? d.bureauEmails : []};
       if (!ch.doc.metadata.hasPendingWrites) LATEST[id] = d;
     });
-    CLOUD_READY = true; rafraichir();
+    const premier = !CLOUD_READY; CLOUD_READY = true; rafraichir(); if (premier) reprendreAttente();
   };
   UNSUBS.push(DB.collection('assos').where('owner', '==', u.uid).onSnapshot(surSnap, err));
   if (u.emailVerified && u.email) UNSUBS.push(DB.collection('assos').where('bureauEmails', 'array-contains', mail(u)).onSnapshot(surSnap, err));
-  setTimeout(() => { if (!CLOUD_READY){ CLOUD_READY = true; rafraichir(); } }, 5000);
+  setTimeout(() => { if (!CLOUD_READY){ CLOUD_READY = true; rafraichir(); reprendreAttente(); } }, 5000);
 }
 function appliquer(id, force){
   const d = LATEST[id]; if (!d || (DIRTY.has(id) && !force)) return false;
@@ -643,21 +644,47 @@ function rafraichir(){
   if (S.cur && !S.assos.some(a => a.id === S.cur) && CLOUD_READY && !DIRTY.has(S.cur)) S.cur = null;
   if (chg || !document.querySelector('header.top')) render(); else render();
 }
+const ENCOURS = new Set(); let RETRY_T = null;
+const cleAttente = () => KEY + '_attente_' + (USERX ? USERX.uid : '');
+function lireAttente(){ try { return JSON.parse(localStorage.getItem(cleAttente())) || {}; } catch(e){ return {}; } }
+function ecrireAttente(o){ try { if (Object.keys(o).length) localStorage.setItem(cleAttente(), JSON.stringify(o)); else localStorage.removeItem(cleAttente()); } catch(e){} }
+function memoriserAttente(a){ const o = lireAttente(); o[a.id] = {json:JSON.stringify(sansId(a)), base:BASE[a.id] || 0, meta:META[a.id] || null}; ecrireAttente(o); }
+function oublierAttente(id){ const o = lireAttente(); if (o[id]){ delete o[id]; ecrireAttente(o); } }
+function reprendreAttente(){
+  const o = lireAttente(); let n = 0;
+  Object.entries(o).forEach(([id, x]) => { let a; try { a = norm(JSON.parse(x.json)); } catch(e){ return; } a.id = id; BASE[id] = x.base; if (x.meta) META[id] = x.meta;
+    const i = S.assos.findIndex(y => y.id === id); if (i >= 0) S.assos[i] = a; else S.assos.push(a); DIRTY.add(id); n++; });
+  if (n){ toast(n + ' modification' + (n > 1 ? 's' : '') + ' faite' + (n > 1 ? 's' : '') + ' hors connexion : envoi en cours'); planifierEnvoi(); }
+}
 function planifierEnvoi(){ clearTimeout(PUSH_T); PUSH_T = setTimeout(envoyerTout, 700); }
-function envoyerTout(){ [...DIRTY].forEach(id => { const a = S.assos.find(x => x.id === id); if (!a){ DIRTY.delete(id); return; } envoyer(a); }); }
+function envoyerTout(){ [...DIRTY].forEach(id => { const a = S.assos.find(x => x.id === id); if (!a){ DIRTY.delete(id); oublierAttente(id); return; } memoriserAttente(a); envoyer(a); }); }
 function envoyer(a){
-  const id = a.id, json = JSON.stringify(sansId(a));
-  if (json === REMOTE[id]){ DIRTY.delete(id); return; }
+  const id = a.id; if (ENCOURS.has(id)) return;
+  const json = JSON.stringify(sansId(a));
+  if (json === REMOTE[id]){ DIRTY.delete(id); oublierAttente(id); return; }
   if (json.length > 900000) toast("Attention : les données de cette association approchent la limite de 1 Mo.");
   const ref = DB.collection('assos').doc(id), meta = META[id] || {owner:USERX.uid, bureauEmails:[mail(USERX)]}, base = BASE[id] || 0;
   const doc = {nom:a.nom, owner:meta.owner, bureauEmails:meta.bureauEmails, data:json, v:base + 1, maj:firebase.firestore.FieldValue.serverTimestamp(), par:mail(USERX)};
-  const fin = () => { REMOTE[id] = json; BASE[id] = base + 1; META[id] = meta; if (JSON.stringify(sansId(a)) === json) DIRTY.delete(id); syncCartes(a); };
-  const p = navigator.onLine === false ? (ref.set(doc).catch(() => {}), Promise.resolve())
-    : DB.runTransaction(t => t.get(ref).then(cur => { const v = cur.exists ? (cur.data().v || 0) : 0; if (v !== base) throw {code:'conflit'}; t.set(ref, doc); }));
-  p.then(fin).catch(e => {
-    if (e && e.code === 'conflit'){ DIRTY.delete(id); DB.collection('assos').doc(id).get().then(d => { if (d.exists){ LATEST[id] = d.data(); appliquer(id, true); render(); } }); toast("Un autre membre du bureau vient de modifier ces données. Elles ont été rechargées : refaites votre dernière modification."); }
-    else toast('Enregistrement en ligne impossible : ' + (e && (e.code || e.message)));
-  });
+  ENCOURS.add(id);
+  DB.runTransaction(t => t.get(ref).then(cur => { const v = cur.exists ? (cur.data().v || 0) : 0; if (v !== base) throw {code:'conflit'}; t.set(ref, doc); }))
+    .then(() => {
+      ENCOURS.delete(id); REMOTE[id] = json; BASE[id] = base + 1; META[id] = meta;
+      if (JSON.stringify(sansId(a)) === json){ DIRTY.delete(id); oublierAttente(id); } else planifierEnvoi();
+      syncCartes(a); if (!document.querySelector('.md')) render();
+    })
+    .catch(e => {
+      ENCOURS.delete(id);
+      if (e && e.code === 'conflit'){
+        DIRTY.delete(id); oublierAttente(id);
+        DB.collection('assos').doc(id).get().then(d => { if (d.exists){ LATEST[id] = d.data(); appliquer(id, true); render(); } });
+        toast("Un autre membre du bureau vient de modifier ces données. Elles ont été rechargées : refaites votre dernière modification.");
+      } else {
+        memoriserAttente(a);
+        if (!RETRY_T) RETRY_T = setTimeout(() => { RETRY_T = null; envoyerTout(); }, 15000);
+        if (!document.querySelector('.md')) render();
+        if (e && e.code !== 'unavailable') toast('Enregistrement en ligne impossible : ' + (e.code || e.message));
+      }
+    });
 }
 function cartePayload(a, m){
   const f = a.mutuelle && m.fam ? (a.familles.find(x => x.id === m.fam) || {}).nom || '' : '';
@@ -669,13 +696,14 @@ function cartePayload(a, m){
 }
 function syncCartes(a){
   const col = DB.collection('assos').doc(a.id).collection('cartes'), ops = [], garde = [];
-  a.membres.forEach(m => { const k = cleCarte(m); garde.push(k); const p = JSON.stringify(cartePayload(a, m)); if (CARTES[a.id + '/' + k] === p) return; ops.push(b => b.set(col.doc(k), {p, maj:firebase.firestore.FieldValue.serverTimestamp()})); CARTES[a.id + '/' + k] = p; });
-  a.cartesPub.filter(k => !garde.includes(k)).forEach(k => ops.push(b => b.delete(col.doc(k))));
-  for (let i = 0; i < ops.length; i += 400){ const b = DB.batch(); ops.slice(i, i + 400).forEach(f => f(b)); b.commit().catch(e => toast('Cartes des membres non mises à jour : ' + (e.code || e.message))); }
+  a.membres.forEach(m => { const k = cleCarte(m); garde.push(k); const p = JSON.stringify(cartePayload(a, m)); if (CARTES[a.id + '/' + k] === p) return; ops.push({f:b => b.set(col.doc(k), {p, maj:firebase.firestore.FieldValue.serverTimestamp()}), k, p}); });
+  a.cartesPub.filter(k => !garde.includes(k)).forEach(k => ops.push({f:b => b.delete(col.doc(k)), k, p:null}));
+  for (let i = 0; i < ops.length; i += 400){ const lot = ops.slice(i, i + 400), b = DB.batch(); lot.forEach(o => o.f(b));
+    b.commit().then(() => lot.forEach(o => { if (o.p) CARTES[a.id + '/' + o.k] = o.p; else delete CARTES[a.id + '/' + o.k]; })).catch(e => toast('Cartes des membres non mises à jour : ' + (e.code || e.message))); }
   const avant = JSON.stringify([...a.cartesPub].sort()), apres = JSON.stringify([...garde].sort());
   if (avant !== apres){ a.cartesPub = garde; DIRTY.add(a.id); planifierEnvoi(); }
 }
-function bandeauEnLigne(){ return `<div class="demo">En ligne · connecté : <b>${esc(mail(USERX))}</b>${DIRTY.size ? ' · enregistrement…' : ''}${navigator.onLine === false ? ' · hors connexion : les changements partiront au retour du réseau' : ''}</div>`; }
+function bandeauEnLigne(){ return `<div class="demo">En ligne · connecté : <b>${esc(mail(USERX))}</b>${DIRTY.size ? (Object.keys(lireAttente()).length && !ENCOURS.size ? ' · <b>modifications en attente d\'envoi</b>' : ' · enregistrement…') : ''}${navigator.onLine === false ? ' · hors connexion : les changements partiront au retour du réseau' : ''}</div>`; }
 function accueilEnLigne(){
   let local = 0; try { local = (JSON.parse(localStorage.getItem(KEY)) || {assos:[]}).assos.length; } catch(e){}
   return `<div class="demo" style="display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap"><span>Connecté : <b>${esc(mail(USERX))}</b></span><button class="btn sm" data-act="logout">Se déconnecter</button></div>
@@ -734,7 +762,8 @@ function retirerBureau(e){
 function ouvrirEspaceMembre(assoId, key){
   const app = document.getElementById('app');
   app.innerHTML = `<div class="wrap" style="padding-top:40px">Ouverture de votre espace membre…</div>`;
-  AUTH.signInAnonymously()
+  new Promise(ok => { const stop = AUTH.onAuthStateChanged(u => { stop(); ok(u); }); })
+    .then(u => u ? u : AUTH.signInAnonymously())
     .then(() => DB.collection('assos').doc(assoId).collection('cartes').doc(key).get())
     .then(d => {
       if (!d.exists){ app.innerHTML = `<div class="wrap" style="padding-top:40px"><h2>Lien non valable</h2><p class="lbl">Ce lien n'existe plus ou a été mal copié. Demandez un nouveau lien au bureau de votre association.</p></div>`; return; }
