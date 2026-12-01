@@ -3,7 +3,7 @@
    Bibliothèques Firebase et polices : copie locale d'abord, rafraîchie en arrière-plan, pour que l'application
    reste en mode « en ligne » sans connexion et renvoie ensuite les modifications en attente.
    Les données passent par Firebase, jamais par ce cache. */
-const CACHE = 'assomoaye-shell-2';
+const CACHE = 'assomoaye-shell-3';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 const LIBS = ['www.gstatic.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });

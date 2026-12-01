@@ -100,7 +100,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 {
 /* ================= DONNÉES (version d'essai : stockées sur cet appareil) ================= */
 const KEY = 'assopro_v1';
-const VERSION = 'V2.2';
+const VERSION = 'V2.3';
 let S = load();
 let TAB = 'accueil';
 function genCode(){ const A = 'abcdefghijkmnpqrstuvwxyz23456789', b = new Uint8Array(16); try { crypto.getRandomValues(b); } catch(e){ for (let i = 0; i < 16; i++) b[i] = Math.floor(Math.random()*256); } return Array.from(b, x => A[x % 32]).join(''); }
@@ -377,7 +377,8 @@ function voirCarte(id){
   g.fillStyle = '#0f1a1c'; g.font = font(700, 28); g.fillText(m.cotisant === false ? 'Personne à charge' : ok ? 'À jour au ' + dFr(today()) : 'En retard de cotisation', 82, 515);
   g.fillStyle = '#ffffff'; g.globalAlpha = .7; g.font = font(500, 22); g.fillText([a.ville, a.tel].filter(Boolean).join('  ·  ').slice(0, 60), 56, 600); g.globalAlpha = 1;
   const url = cv.toDataURL('image/png');
-  modal(`<h2>Carte de membre</h2><img src="${url}" alt="Carte de membre de ${esc(m.nom)}" style="width:100%;border-radius:14px;display:block"><p class="lbl">Le code QR porte le numéro du membre : en réunion, le bureau le vérifie dans l'Espace membre. Sur téléphone : appui long sur la carte pour l'enregistrer, puis envoyez-la au membre par WhatsApp. Le statut « à jour » est celui du jour où la carte est affichée.</p><div class="act"><button class="btn p" data-act="close">Fermer</button></div>`);
+  modal(`<h2>Carte de membre</h2><img src="${url}" alt="Carte de membre de ${esc(m.nom)}" style="width:100%;border-radius:14px;display:block"><p class="lbl">Le code QR porte le numéro du membre : en réunion, le bureau le vérifie dans l'Espace membre. ${window.AndroidBridge ? 'Enregistrez-la ou envoyez-la au membre avec les boutons ci-dessous.' : 'Sur téléphone : appui long sur la carte pour l\'enregistrer, puis envoyez-la au membre par WhatsApp.'} Le statut « à jour » est celui du jour où la carte est affichée.</p><div class="act">${window.AndroidBridge && AndroidBridge.shareFile ? `<button class="btn" data-act="carteSave">Enregistrer</button><button class="btn" data-act="carteShare">Envoyer</button>` : ''}<button class="btn p" data-act="close">Fermer</button></div>`);
+  window._carte = {nom:'Carte-' + String(m.num).replace(/[^A-Za-z0-9-]/g,'') + '.png', b64:url.split(',')[1]};
 }
 function trouverMembre(a, q){
   const t = String(q).trim().toUpperCase(), d = waNum(q);
@@ -441,6 +442,8 @@ const ACT = {
   renvoyer(){ USERX.sendEmailVerification().then(() => toast('E-mail renvoyé')).catch(e => toast(messageAuth(e))); },
   verifie(){ USERX.reload().then(() => { if (AUTH.currentUser.emailVerified){ USERX = AUTH.currentUser; USERX.getIdToken(true).then(() => { UNSUBS.forEach(f => f()); UNSUBS = []; ecouter(USERX); toast('Adresse confirmée'); }); } else toast("L'adresse n'est pas encore confirmée : ouvrez le lien reçu par e-mail."); }); },
   waveForm(){ waveForm(); },
+  carteSave(){ const c = window._carte; if (c && window.AndroidBridge) AndroidBridge.saveFile(c.nom, 'image/png', c.b64); },
+  carteShare(){ const c = window._carte; if (c && window.AndroidBridge) AndroidBridge.shareFile(c.nom, 'image/png', c.b64); },
   adhRegle(){ const a = A(); if (a && a.id === window._adhAnciens){ a.membres.forEach(m => { if (m.cotisant !== false && !m.adhStat) m.adhStat = 'regle'; }); save(); } closeModal(); render(); toast("Membres actuels : droit d'adhésion marqué comme réglé"); },
   adhDoivent(){ closeModal(); render(); toast("Le droit d'adhésion est ajouté au reste dû de chaque membre"); },
   close(){ closeModal(); },

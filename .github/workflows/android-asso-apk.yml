@@ -1,0 +1,57 @@
+name: Application Android ASSOMOAYE (APK)
+
+on:
+  push:
+    branches: [main, assomoaye-apk]
+    paths:
+      - 'android-asso/**'
+      - '.github/workflows/android-asso-apk.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apk-assomoaye
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Construire l'APK
+        run: |
+          echo "sdk.dir=${ANDROID_HOME:-$ANDROID_SDK_ROOT}" > android-asso/local.properties
+          yes | "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          gradle -p android-asso assembleRelease --no-daemon --stacktrace
+
+      - name: Renommer
+        run: cp android-asso/app/build/outputs/apk/release/app-release.apk ASSOMOAYE.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ASSOMOAYE-apk
+          path: ASSOMOAYE.apk
+
+      - name: Publier dans « Releases »
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-assomoaye
+          name: Application Android ASSOMOAYE
+          make_latest: false
+          files: ASSOMOAYE.apk
+          body: |
+            Application Android ASSOMOAYE — gestion des associations (membres, cotisations, caisse, droit d'adhésion, Wave).
+            Téléchargez ASSOMOAYE.apk ci-dessous, ouvrez-le sur le téléphone et autorisez l'installation.
+            L'application affiche toujours la dernière version publiée : pas besoin de réinstaller après une mise à jour.
