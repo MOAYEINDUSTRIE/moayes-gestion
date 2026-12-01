@@ -46,9 +46,11 @@ try {
   await b1.click('nav.tabs >> text=Cotisations'); await b1.click('[data-cotis-for] >> nth=0'); await b1.click('button[type=submit]'); await pause(300);
   await b1.click('.md >> text=Fermer');
   await pause(3500);
-  verifier('enregistré en ligne (plus de « enregistrement… »)', !(await b1.textContent('main')).includes('enregistrement…'));
+  verifier('enregistré en ligne (plus de « enregistrement… »)', !(await b1.textContent('body')).includes('enregistrement…'));
   await b1.click('nav.tabs >> text=Membres'); await pause(300);
-  const href = await b1.getAttribute('a:has-text("Lien")', 'href');
+  await b1.click('[data-fiche] >> nth=0'); await pause(200);
+  const href = await b1.getAttribute('.md a:has-text("Lien")', 'href');
+  await b1.click('.md >> text=Fermer');
   const lien = decodeURIComponent((href || '').split('text=')[1] || '').match(/#carte-[A-Za-z0-9-]+/);
   verifier('lien personnel du membre créé', !!lien, href);
   await b1.screenshot({ path: CAP + '1-bureau-membres.png', fullPage: true });
@@ -92,7 +94,7 @@ try {
   await b2.screenshot({ path: CAP + '4-secretaire-telephone.png', fullPage: true });
 
   // 5. La secrétaire ne peut pas changer la liste du bureau
-  await b2.click('nav.tabs >> text=Réglages'); await pause(300);
+  await b2.click('header [data-tab=reglages]'); await pause(300);
   verifier('la secrétaire ne voit pas « Ajouter une adresse »', !(await b2.isVisible('text=+ Ajouter une adresse')));
 
   for (const [n, p] of [['trésorier', b1], ['membre', m], ['intrus', intrus], ['secrétaire', b2]]) verifier('aucune erreur JavaScript : ' + n, p.erreurs.length === 0, p.erreurs.join(' | '));
