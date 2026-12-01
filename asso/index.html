@@ -27,7 +27,8 @@ header.top .row1{display:flex;align-items:center;gap:12px;justify-content:space-
 .brand{font-family:var(--head);font-weight:700;font-size:15px;opacity:.85}
 .asso-name{font-family:var(--head);font-weight:700;font-size:clamp(22px,4.5vw,32px);margin-top:4px}
 .asso-sub{opacity:.85;font-size:14px}
-nav.tabs{display:flex;gap:4px;overflow-x:auto;margin-top:14px;scrollbar-width:none}
+nav.tabs{display:flex;gap:4px;overflow-x:auto;margin-top:14px;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)}
+@media(min-width:1000px){nav.tabs{-webkit-mask-image:none;mask-image:none}}
 nav.tabs button{flex:none;background:none;border:0;color:var(--pri-ink);opacity:.75;font:600 15px Inter;padding:12px 14px;border-bottom:3px solid transparent;cursor:pointer;min-height:44px}
 nav.tabs button.on{opacity:1;border-bottom-color:#fff}
 main{padding:22px 0 60px}
@@ -100,6 +101,8 @@ function norm(a){
   a.familles = arr(a.familles).map(fixId).map(f => { f.nom = String(f.nom || 'Famille'); return f; });
   a.docs = a.docs && typeof a.docs === 'object' ? a.docs : {}; a.docs.statuts = String(a.docs.statuts || ''); a.docs.reglement = String(a.docs.reglement || '');
   a.mutuelle = !!a.mutuelle;
+  a.membres.forEach(m => { const c = m.chef && a.membres.find(x => x.id === m.chef); if (!c || c.chef || c.id === m.id) m.chef = ''; });
+  if (a.docs.maj && !okDate(a.docs.maj)) a.docs.maj = '';
   numeroter(a);
   a.cotis = arr(a.cotis).map(fixId).map(fixDate); a.ops = arr(a.ops).map(fixId).map(fixDate).map(o => { if (o.type !== 'in') o.type = 'out'; return o; });
   a.evs = arr(a.evs).map(fixId).map(fixDate).map(e => { e.titre = String(e.titre || 'Événement'); e.contribs = arr(e.contribs).map(fixId).map(fixDate); return e; });
@@ -205,15 +208,15 @@ function homeView(){
 
 const VIEWS = {
   accueil(a){
-    const sit = a.membres.map(m => ({m, s:situation(a, m)}));
+    const C = a.membres.filter(m => m.cotisant !== false), sit = C.map(m => ({m, s:situation(a, m)}));
     const ajour = sit.filter(x => x.s.reste <= 0).length, retard = sit.filter(x => x.s.reste > 0);
-    const pct = a.membres.length ? Math.round(ajour / a.membres.length * 100) : 0;
+    const pct = C.length ? Math.round(ajour / C.length * 100) : 0;
     const mois = today().slice(0,7);
     const coMois = sum(actifs(a.cotis).filter(c => (c.date||'').startsWith(mois)), c => num(c.montant));
-    const attendu = a.membres.length * num(a.cot);
+    const attendu = C.length * num(a.cot);
     const J = journal(a).filter(x => !x.annule).slice(0,5);
     return `<section class="hero"><div><div class="lbl">Solde de la caisse</div><div class="big">${F(soldeCaisse(a))}</div>
-      <div class="lbl" style="margin-top:14px">Membres à jour : <b>${ajour} sur ${a.membres.length}</b></div><div class="meter" aria-hidden="true"><i style="width:${pct}%"></i></div>
+      <div class="lbl" style="margin-top:14px">Cotisants à jour : <b>${ajour} sur ${C.length}</b></div><div class="meter" aria-hidden="true"><i style="width:${pct}%"></i></div>
       <div class="lbl">${retard.length ? retard.length + ' membre' + (retard.length > 1 ? 's' : '') + ' en retard, pour ' + F(sum(retard, x => x.s.reste)) : 'Tout le monde est à jour.'}</div></div>
       <div class="kpis"><div class="kpi"><span class="lbl">Cotisations de ${MOIS[new Date().getMonth()]}</span><b>${F(coMois)}</b></div><div class="kpi"><span class="lbl">Attendu par mois</span><b>${F(attendu)}</b></div><div class="kpi"><span class="lbl">Cotisation</span><b>${F(num(a.cot))}</b></div><div class="kpi"><span class="lbl">Événements</span><b>${a.evs.length}</b></div></div></section>
       <div class="grid"><div class="card"><div class="bar"><h3>À relancer</h3><button class="btn sm" data-tab="cotisations">Voir tout</button></div>${retard.length ? `<div class="list">${retard.sort((x,y) => y.s.reste - x.s.reste).slice(0,5).map(x => `<div class="item"><div><div class="t">${esc(x.m.nom)}</div><div class="s">${esc(x.m.lieu || '')}</div></div><div class="actions"><span class="amt out">${F(x.s.reste)}</span>${x.m.tel ? `<a class="btn sm" target="_blank" rel="noopener" href="${waLink(x.m.tel, msgRelance(a, x.m))}">Relancer</a>` : ''}</div></div>`).join('')}</div>` : `<div class="empty">Personne à relancer.</div>`}</div>
@@ -256,19 +259,20 @@ const VIEWS = {
     <div class="card"><pre class="rap">${esc(t)}</pre><div class="actions" style="margin-top:12px"><button class="btn" data-act="copyRap">Copier</button><a class="btn p" target="_blank" rel="noopener" href="${waLink('', t)}">Envoyer dans le groupe WhatsApp</a></div></div>`;
   },
   familles(a){
-    const parFam = a.familles.map(f => ({f, M:a.membres.filter(m => m.fam === f.id)}));
-    const sansFam = a.membres.filter(m => !m.fam || !a.familles.some(f => f.id === m.fam));
+    const famDe = m => { const c = m.chef && a.membres.find(x => x.id === m.chef); const f = (c || m).fam; return a.familles.some(x => x.id === f) ? f : ''; };
+    const parFam = a.familles.map(f => ({f, M:a.membres.filter(m => famDe(m) === f.id)}));
+    const sansFam = a.membres.filter(m => !famDe(m));
     const chefs = a.membres.filter(m => !m.chef);
     const menage = c => [c, ...a.membres.filter(m => m.chef === c.id)];
-    const bloc = (titre, M) => { const ch = M.filter(m => !m.chef || !M.some(x => x.id === m.chef)); return `<div class="card"><div class="bar" style="margin-bottom:6px"><h3>${titre}</h3><span class="tag mute">${M.length} personne${M.length > 1 ? 's' : ''} · ${ch.length} ménage${ch.length > 1 ? 's' : ''}</span></div>${ch.length ? `<div class="list">${ch.map(c => { const mm = menage(c).filter(x => M.includes(x)); return `<div class="item" style="align-items:flex-start"><div><div class="t">${esc(c.nom)} <span class="lbl">(chef de ménage)</span></div><div class="s">${mm.slice(1).map(x => esc(x.nom) + ' — ' + esc(x.lien || 'Autre')).join('<br>') || 'Personne seule'}</div></div><span class="amt">${mm.length} pers.</span></div>`; }).join('')}</div>` : '<div class="empty">Aucun membre.</div>'}</div>`; };
+    const bloc = (titre, M) => { const ch = M.filter(m => !m.chef); return `<div class="card"><div class="bar" style="margin-bottom:6px"><h3>${titre}</h3><span class="tag mute">${M.length} personne${M.length > 1 ? 's' : ''} · ${ch.length} ménage${ch.length > 1 ? 's' : ''}</span></div>${ch.length ? `<div class="list">${ch.map(c => { const mm = menage(c).filter(x => M.includes(x)); return `<div class="item" style="align-items:flex-start"><div><div class="t">${esc(c.nom)} <span class="lbl">(chef de ménage)</span></div><div class="s">${mm.slice(1).map(x => esc(x.nom) + ' — ' + esc(x.lien || 'Autre')).join('<br>') || 'Personne seule'}</div></div><span class="amt">${mm.length} pers.</span></div>`; }).join('')}</div>` : '<div class="empty">Aucun membre.</div>'}</div>`; };
     return `<div class="bar"><h2>Familles</h2><button class="btn p" data-act="newFam">+ Grande famille</button></div>
     <div class="kpis" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:16px"><div class="kpi"><span class="lbl">Personnes</span><b>${a.membres.length}</b></div><div class="kpi"><span class="lbl">Ménages</span><b>${chefs.length}</b></div><div class="kpi"><span class="lbl">Grandes familles</span><b>${a.familles.length}</b></div></div>
-    <p class="lbl">Rattachez chaque membre à sa grande famille et à son chef de ménage dans sa fiche (Membres → Modifier).</p>
+    <p class="lbl">Rattachez chaque chef de ménage à sa grande famille, et chaque personne à son chef de ménage, dans sa fiche (Membres → Modifier). Les personnes à charge sont rangées avec la famille de leur chef.</p>
     <div class="grid">${parFam.map(x => bloc(esc(x.f.nom) + ` <button class="btn sm ghost" data-edit-fam="${x.f.id}">Renommer</button>`, x.M)).join('')}${sansFam.length ? bloc('Sans grande famille', sansFam) : ''}</div>`;
   },
   documents(a){
     const doc = (k, titre) => `<div class="card"><div class="bar"><h3>${titre}</h3><button class="btn sm" data-doc="${k}">Modifier</button></div>${a.docs[k] ? `<div style="white-space:pre-wrap">${esc(a.docs[k])}</div><div class="actions" style="margin-top:12px"><a class="btn sm" target="_blank" rel="noopener" href="${waLink('', '*' + a.nom + '* — ' + titre + '\n\n' + a.docs[k])}">Partager sur WhatsApp</a></div>` : `<div class="empty">Pas encore de texte. Collez ici le texte adopté par l'assemblée générale.</div>`}</div>`;
-    return `<div class="bar"><h2>Statuts et règlement intérieur</h2></div><p class="lbl" style="margin-top:-6px">Tous les membres peuvent les consulter.${a.docs.maj ? ' Dernière mise à jour : ' + dFr(a.docs.maj) + '.' : ''}</p><div class="grid">${doc('statuts','Statuts')}${doc('reglement','Règlement intérieur')}</div>`;
+    return `<div class="bar"><h2>Statuts et règlement intérieur</h2></div><p class="lbl" style="margin-top:-6px">Tous les membres peuvent les consulter.${a.docs.maj ? ' Dernière mise à jour : ' + esc(dFr(a.docs.maj)) + '.' : ''}</p><div class="grid">${doc('statuts','Statuts')}${doc('reglement','Règlement intérieur')}</div>`;
   },
   reglages(a){
     return `<div class="grid"><div class="card"><h3>L'association</h3><p class="lbl">Nom, sigle, ville, président, cotisation mensuelle.</p><button class="btn" data-act="editAsso">Modifier les informations</button></div>
@@ -327,9 +331,9 @@ function crTexte(a, r){
 function rapport(a, mois){
   const J = journal(a).filter(x => !x.annule && (x.date||'').startsWith(mois));
   const E = sum(J.filter(x => x.sens > 0), x => x.montant), D = sum(J.filter(x => x.sens < 0), x => x.montant);
-  const ret = a.membres.map(m => ({m, s:situation(a, m)})).filter(x => x.s.reste > 0);
+  const C = a.membres.filter(m => m.cotisant !== false), ret = C.map(m => ({m, s:situation(a, m)})).filter(x => x.s.reste > 0);
   const dep = J.filter(x => x.sens < 0).map(x => `- ${x.lib} : ${F(x.montant)}`).join('\n');
-  return `*${a.nom}* — Rapport de ${moisFr(mois)}\n\nEntrées du mois : ${F(E)}\nDépenses du mois : ${F(D)}\nSolde actuel de la caisse : ${F(soldeCaisse(a))}\n\nDépenses :\n${dep || '- aucune'}\n\nMembres à jour : ${a.membres.length - ret.length} sur ${a.membres.length}\nMembres en retard : ${ret.length}${ret.length ? '\n' + ret.map(x => `- ${x.m.nom} : ${F(x.s.reste)}`).join('\n') : ''}${signature(a)}`;
+  return `*${a.nom}* — Rapport de ${moisFr(mois)}\n\nEntrées du mois : ${F(E)}\nDépenses du mois : ${F(D)}\nSolde actuel de la caisse : ${F(soldeCaisse(a))}\n\nDépenses :\n${dep || '- aucune'}\n\nCotisants à jour : ${C.length - ret.length} sur ${C.length}\nCotisants en retard : ${ret.length}${ret.length ? '\n' + ret.map(x => `- ${x.m.nom} : ${F(x.s.reste)}`).join('\n') : ''}${signature(a)}`;
 }
 
 /* ================= ACTIONS ================= */
@@ -385,13 +389,20 @@ function membreForm(m){
     {k:'cotisant', label:'Cotise-t-il ?', type:'select', value:m && m.cotisant === false ? 'non' : 'oui', options:[['oui','Oui, membre cotisant'],['non','Non (enfant, personne à charge)']]},
     ...(a.mutuelle ? [
       {k:'fam', label:'Grande famille', type:'select', value:m?.fam || '', options:[['','— aucune —'], ...a.familles.map(f => [f.id, f.nom])], hint:'Créez les grandes familles dans la rubrique Familles.'},
-      {k:'chef', label:'Chef de ménage', type:'select', value:m?.chef || '', options:[['','Il est lui-même chef de ménage'], ...membreOpts(a).filter(([id]) => !m || id !== m.id)]},
+      {k:'chef', label:'Chef de ménage', type:'select', value:m?.chef || '', options:[['','Il est lui-même chef de ménage'], ...membreOpts(a).filter(([id]) => (!m || id !== m.id) && !a.membres.find(x => x.id === id).chef)]},
       {k:'lien', label:'Lien avec le chef de ménage', type:'select', value:m?.lien || 'Chef de ménage', options:['Chef de ménage','Conjoint(e)','Enfant','Père / mère','Frère / sœur','Autre']}
     ] : [])
   ], v => {
     if (!v.nom){ toast('Le nom est obligatoire'); return false; }
     v.cotisant = v.cotisant !== 'non';
-    if (v.chef !== undefined){ if (!v.chef) v.lien = 'Chef de ménage'; else if (a.membres.find(x => x.id === v.chef)?.chef === m?.id && m) { toast('Ce chef de ménage dépend déjà de ce membre'); return false; } }
+    if (v.chef !== undefined){
+      if (!v.chef) v.lien = 'Chef de ménage';
+      else {
+        if (a.membres.find(x => x.id === v.chef)?.chef){ toast('Choisissez un chef de ménage, pas une personne à charge'); return false; }
+        if (m && a.membres.some(x => x.chef === m.id)){ toast('Ce membre est chef d\'un ménage : il ne peut pas dépendre d\'un autre'); return false; }
+        if (v.lien === 'Chef de ménage') v.lien = 'Autre';
+      }
+    }
     if (m) Object.assign(m, v); else { a.membres.push({id:uid(), ...v}); numeroter(a); }
     toast(m ? 'Membre modifié' : 'Membre ajouté');
   }, m ? `<div class="act" style="justify-content:flex-start"><button type="button" class="btn sm ghost" style="color:var(--bad)" data-del-membre="${m.id}">Retirer ce membre</button></div>` : '');
