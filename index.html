@@ -504,7 +504,7 @@ function renderNav(){
   const GRP = {home:'Quotidien', reglements:'Gestion', tresorerie:'Finances', journal:'Contrôle & réglages'};
   $('#nav').innerHTML = items.map(p => `${GRP[p[0]] && items.length > 6 ? `<div class="grp">${GRP[p[0]]}</div>` : ''}<a class="${cur===p[0]?'on':''}" onclick="go('${p[0]}')"><span class="ic">${ico(p[0])}</span>${p[2]}</a>`).join('');
   const on = $('#nav a.on'); if (on && on.scrollIntoView) on.scrollIntoView({block:'nearest'});
-  const mob = isMgr() ? ['home','tournee','clients','rapports','more'] : USER==='producteur' ? ['production','achats','stock','guide'] : USER==='comptable' ? ['tresorerie','charges','rapports','more'] : ['tournee','clients','ventes','guide'];
+  const mob = isMgr() ? ['home','tournee','clients','rapports','more'] : USER==='producteur' ? ['production','achats','stock','guide'] : USER==='comptable' ? ['tresorerie','charges','rapports','more'] : ['tournee','clients','carte','ventes','more'];
   window._mob = mob;
   $('#bnav').innerHTML = mob.map(k => {
     if (k==='more') return `<a class="${!mob.includes(cur)?'on':''}" onclick="moreMenu()"><span class="ic">${ico('more')}</span>Plus</a>`;
@@ -2082,10 +2082,16 @@ function waRelance(id){
 const aGPS = o => o && isFinite(+o.lat) && isFinite(+o.lng) && (+o.lat || +o.lng);
 function distKm(a, b){ const R = 6371, r = x => x * Math.PI / 180, dl = r(b.lat - a.lat), dg = r(b.lng - a.lng); const h = Math.sin(dl/2)**2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dg/2)**2; return 2 * R * Math.asin(Math.min(1, Math.sqrt(h))); }
 function lirePosition(txt){
-  const t = String(txt||'').trim();
-  const m = t.match(/@(-?\d+\.\d+),\s*(-?\d+\.\d+)/) || t.match(/[?&](?:q|query|ll|destination)=(-?\d+\.\d+)(?:,|%2C)\s*(-?\d+\.\d+)/i) || t.match(/(-?\d{1,2}\.\d{3,})\s*[,; ]\s*(-?\d{1,3}\.\d{3,})/);
-  if (!m) return null; const lat = +m[1], lng = +m[2];
-  return Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? {lat, lng} : null;
+  const t = decodeURIComponent(String(txt||'').trim().replace(/\+/g, ' ')).replace(/(\d),(\d)/g, (x, a, b) => a + ',' + b);
+  /* ordre de priorité : le lieu lui-même (!3d…!4d…), puis ?q=, /search/, puis le centre de l'écran (@…) et enfin deux nombres */
+  const m = t.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/) || t.match(/[?&](?:q|query|ll|destination|daddr)=(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)/i)
+    || t.match(/\/(?:search|place|dir)\/(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)/) || t.match(/@(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)/) || t.match(/(-?\d{1,3}\.\d{3,})\s*[,; ]\s*(-?\d{1,3}\.\d{3,})/);
+  if (!m) return null; let lat = +m[1], lng = +m[2];
+  if (!isFinite(lat) || !isFinite(lng) || (Math.abs(lat) < 1e-6 && Math.abs(lng) < 1e-6)) return null;
+  const enCI = (a, g) => a >= 3.5 && a <= 11.5 && g >= -9 && g <= -2;
+  if (!enCI(lat, lng) && enCI(lng, lat)){ const x = lat; lat = lng; lng = x; } // latitude et longitude saisies à l'envers
+  if (Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
+  return {lat, lng, horsCI:!enCI(lat, lng)};
 }
 function gmapsPoint(o){ return `https://www.google.com/maps/search/?api=1&query=${o.lat},${o.lng}`; }
 function posClient(id){
@@ -2096,9 +2102,9 @@ function posClient(id){
     <button class="btn p" style="width:100%" onclick="posIci()">📡 Je suis chez le client : utiliser ma position</button>
     <div class="small muted" id="posEtat" style="margin:6px 0 12px"></div>
     <label class="f" for="posTxt">Ou collez un lien Google Maps ou des coordonnées</label>
-    <input class="inp" id="posTxt" placeholder="https://maps.app.goo.gl/… ou 4.7485, -6.6363">
-    <div class="small muted" style="margin-top:4px">Dans Google Maps : appui long sur le lieu, puis copiez les chiffres affichés.</div>
-    <div class="act">${aGPS(c) ? `<button class="btn" onclick="openExt(gmapsPoint(clientById(window._pos.id)))">Voir sur Google Maps</button><button class="btn d" onclick="posEffacer()">Effacer</button>` : ''}<button class="btn" onclick="closeModal()">Fermer</button><button class="btn p" onclick="posColler()">Enregistrer</button></div>`);
+    <input class="inp" id="posTxt" placeholder="4.7485, -6.6363 ou lien google.com/maps/…">
+    <div class="small muted" style="margin-top:4px">Dans Google Maps : appui long sur le lieu, puis copiez les chiffres affichés en haut. Les liens courts « maps.app.goo.gl » ne contiennent pas la position.</div>
+    <div class="act">${aGPS(c) ? `<button class="btn" onclick="openExt(gmapsPoint(clientById(window._pos.id)))">Voir sur Google Maps</button>${isMgr() ? '<button class="btn d" onclick="posEffacer()">Effacer</button>' : ''}` : ''}<button class="btn" onclick="closeModal()">Fermer</button><button class="btn p" onclick="posColler()">Enregistrer</button></div>`);
 }
 function posSauver(id, lat, lng, prec){
   const c = clientById(id); if (!c) return;
@@ -2120,11 +2126,14 @@ function posColler(){
   const v = $('#posTxt').value; if (!v.trim()){ closeModal(); return; }
   const o = lirePosition(v);
   if (!o){ toast("Je n'ai pas trouvé de coordonnées. Les liens courts (maps.app.goo.gl) ne les contiennent pas : ouvrez-les puis copiez les chiffres du lieu."); return; }
+  if (o.horsCI && !confirm(`Cette position (${o.lat.toFixed(4)}, ${o.lng.toFixed(4)}) est hors de Côte d'Ivoire. L'enregistrer quand même ?`)) return;
   posSauver(window._pos.id, o.lat, o.lng, 0);
 }
-function posEffacer(){ const c = clientById(window._pos.id); audit('clients','position GPS effacée', `${c.lat},${c.lng}`, '', c.id); delete c.lat; delete c.lng; delete c.posDate; delete c.posPrec; save(); closeModal(); render(); }
+function posEffacer(){ if (!isMgr() || !confirm('Effacer la position de ce client ?')) return; const c = clientById(window._pos.id); audit('clients','position GPS effacée', `${c.lat},${c.lng}`, '', c.id); delete c.lat; delete c.lng; delete c.posDate; delete c.posPrec; save(); closeModal(); render(); }
 function depot(){ const E = DATA.entreprise || {}; return aGPS(E) ? {lat:+E.lat, lng:+E.lng} : null; }
 function depotIci(){
+  if (!isMgr()){ toast('Seuls le propriétaire et la directrice peuvent placer le dépôt'); return; }
+  if (depot() && !confirm('Déplacer le dépôt à votre position actuelle ? Tous les itinéraires partiront d\'ici.')) return;
   if (!navigator.geolocation){ toast('Position indisponible sur ce téléphone'); return; }
   toast('Recherche du GPS…');
   navigator.geolocation.getCurrentPosition(p => { DATA.entreprise = Object.assign({}, DATA.entreprise || {}, {lat:Math.round(p.coords.latitude*1e6)/1e6, lng:Math.round(p.coords.longitude*1e6)/1e6}); audit('params','position du dépôt','',`${DATA.entreprise.lat},${DATA.entreprise.lng}`,''); save(); render(); toast('Dépôt enregistré : départ des itinéraires'); },
@@ -2136,11 +2145,18 @@ function ordreCourt(dep, pts){
   const rest = pts.slice(), out = []; let cur = dep || rest[0];
   if (!dep){ out.push(rest.shift()); cur = out[0]; }
   while (rest.length){ let k = 0, best = Infinity; rest.forEach((p,i) => { const d = distKm(cur, p); if (d < best){ best = d; k = i; } }); cur = rest.splice(k, 1)[0]; out.push(cur); }
-  const all = dep ? [dep, ...out] : out, L = (a,b) => distKm(all[a], all[b]);
+  /* jusqu'à 8 arrêts : on essaie tous les ordres (exact) ; au-delà : 2-opt sur le chemin ouvert, dernier arrêt compris */
+  const lg = arr => { let d = 0, prev = dep; arr.forEach(p => { if (prev) d += distKm(prev, p); prev = p; }); return d; };
+  if (pts.length <= 8){
+    let best = out.slice(), bd = lg(best);
+    const perm = (a, k) => { if (k === a.length){ const d = lg(a); if (d < bd - 1e-9){ bd = d; best = a.slice(); } return; } for (let i = k; i < a.length; i++){ [a[k], a[i]] = [a[i], a[k]]; perm(a, k + 1); [a[k], a[i]] = [a[i], a[k]]; } };
+    perm(pts.slice(), 0); return best;
+  }
+  const all = dep ? [dep, ...out] : out, n = all.length, L = (a,b) => (b >= n || a < 0) ? 0 : distKm(all[a], all[b]);
   let mieux = true, tours = 0;
-  while (mieux && tours++ < 60){ mieux = false;
-    for (let i = dep ? 1 : 0; i < all.length - 2; i++) for (let j = i + 1; j < all.length - 1; j++){
-      const avant = (i > 0 ? L(i-1, i) : 0) + L(j, j+1), apres = (i > 0 ? L(i-1, j) : 0) + L(i, j+1);
+  while (mieux && tours++ < 80){ mieux = false;
+    for (let i = dep ? 1 : 0; i < n - 1; i++) for (let j = i + 1; j < n; j++){
+      const avant = L(i-1, i) + L(j, j+1), apres = L(i-1, j) + L(i, j+1);
       if (apres + 1e-9 < avant){ all.splice(i, j - i + 1, ...all.slice(i, j + 1).reverse()); mieux = true; } } }
   return dep ? all.slice(1) : all;
 }
@@ -2164,7 +2180,7 @@ VIEWS.carte = () => {
   if (!window._itiSel){ const t = avec.filter(x => x.tour); window._itiSel = new Set((t.length ? t : avec.filter(x => x.recent)).map(x => x.c.id)); }
   const dep = depot();
   return header('Carte & itinéraire', `${avec.length} client${avec.length > 1 ? 's' : ''} placé${avec.length > 1 ? 's' : ''} sur ${L0.length}${sans.length ? ' · ' + sans.length + ' client(s) actifs sans position' : ''}`,
-    `<button class="btn" onclick="depotIci()">🏭 ${dep ? 'Déplacer le dépôt ici' : 'Le dépôt est ici'}</button>`) + `
+    isMgr() ? `<button class="btn" onclick="depotIci()">🏭 ${dep ? 'Déplacer le dépôt ici' : 'Le dépôt est ici'}</button>` : '') + `
   <div class="card" style="padding:0;overflow:hidden"><div id="map" style="position:relative;z-index:0;height:min(58vh,520px);background:#e8eee9;display:grid;place-items:center"><span class="small muted">Chargement de la carte…</span></div>
     <div class="small muted" style="padding:8px 12px"><span style="color:#b3402e">●</span> doit de l'argent · <span style="color:#24624a">●</span> à jour · <span style="color:#c8862a">■</span> dépôt · Fond de carte © OpenStreetMap</div></div>
   <div class="card" style="margin-top:14px"><h3>Itinéraire de livraison</h3>
@@ -2187,7 +2203,7 @@ AFTER.carte = () => {
         .bindPopup(`<b>${esc(x.c.nom)}</b><br>${x.cr > 0 ? 'Doit ' + FC(x.cr) : 'À jour'}<br><a href="#" onclick="openExt(gmapsPoint({lat:${ll[0]},lng:${ll[1]}}));return false">Y aller</a>${x.c.tel ? ` · <a href="tel:${esc(x.c.tel)}">Appeler</a>` : ''} · <a href="#" onclick="go('client','${x.c.id}');return false">Fiche</a>`); });
     if (dep){ B.push([dep.lat, dep.lng]); L.marker([dep.lat, dep.lng], {icon:L.divIcon({className:'', html:'<div style="width:18px;height:18px;background:#c8862a;border:2px solid #fff;border-radius:4px;box-shadow:0 1px 4px rgba(0,0,0,.4)"></div>', iconSize:[18,18]})}).addTo(CARTE).bindPopup('Dépôt'); }
     if (B.length) CARTE.fitBounds(B, {padding:[30,30], maxZoom:16}); else CARTE.setView([4.75, -6.64], 12);
-    if (ITI) itiDessiner();
+    if (ITI){ itiAfficher(); itiDessiner(); }
   }).catch(() => { const el = $('#map'); if (el) el.innerHTML = '<span class="small muted" style="padding:20px;text-align:center">Carte indisponible sans internet. L\'itinéraire fonctionne quand même et s\'ouvre dans Google Maps.</span>'; });
 };
 function itiCocher(id, on){ if (!window._itiSel) window._itiSel = new Set(); on ? window._itiSel.add(id) : window._itiSel.delete(id); }
