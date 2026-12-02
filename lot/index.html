@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#173f2f">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; frame-ancestors 'none'">
+<title>Traçabilité de l'attiéké — MOAYÉ'S INDUSTRIE</title>
+<link rel="icon" href="../icons/icon-192.png">
+<style>
+:root{--g9:#173f2f;--g7:#24624a;--g1:#e3efe8;--ocre:#c8862a;--ocre1:#f7ead4;--ink:#18261f;--muted:#5d6d64;--line:#dde5dd;--bg:#eef2ed;--red:#b3402e}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+.top{background:var(--g9);color:#fff;padding:28px 20px 70px;text-align:center}
+.top img{width:96px;height:96px;object-fit:contain;background:#fff;border-radius:50%;padding:6px;margin-bottom:10px}
+.top h1{font:700 22px/1.25 Georgia,serif}
+.top p{opacity:.85;font-size:14px;margin-top:4px}
+main{max-width:520px;margin:-50px auto 0;padding:0 16px 40px}
+.card{background:#fff;border-radius:18px;padding:20px;box-shadow:0 1px 2px rgba(23,63,47,.06),0 6px 20px rgba(23,63,47,.08);margin-bottom:14px}
+.ok{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.ok .b{width:44px;height:44px;border-radius:50%;background:var(--g1);color:var(--g7);display:grid;place-items:center;font-size:22px;flex:none}
+.ok h2{font-size:18px}.ok span{color:var(--muted);font-size:14px}
+.lot{font:700 26px/1.2 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.04em;color:var(--g9);background:var(--g1);border-radius:12px;padding:10px 14px;text-align:center;margin-bottom:14px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:10px 14px}
+dt{color:var(--muted);font-size:14px}dd{font-weight:600;text-align:right}
+.dlc{margin-top:14px;padding:12px 14px;border-radius:12px;background:var(--ocre1);color:#7a4f12;font-size:15px}
+.dlc.past{background:#f7e1dc;color:var(--red)}
+.btns{display:grid;gap:10px}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;border-radius:14px;font-weight:700;font-size:16px;text-decoration:none;border:1px solid var(--line);color:var(--ink);background:#fff}
+.btn.p{background:#1f8f4e;border-color:#1f8f4e;color:#fff}
+.stars{color:var(--ocre);letter-spacing:2px}
+.small{font-size:13px;color:var(--muted);text-align:center;margin-top:16px}
+.err{text-align:center}
+</style>
+</head>
+<body>
+<div class="top"><img src="../logo.png" alt="" onerror="this.remove()"><h1 id="ent">MOAYÉ'S INDUSTRIE</h1><p>Cultiver · Transformer · Valoriser</p></div>
+<main id="app"></main>
+<script>
+(function(){
+  var esc = function(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); };
+  var dFr = function(d){ return /^\d{4}-\d{2}-\d{2}$/.test(d || '') ? d.split('-').reverse().join('/') : ''; };
+  var waNum = function(t){ var d = String(t || '').replace(/\D/g, ''); if (d.indexOf('00') === 0) d = d.slice(2); if (d.length === 10) d = '225' + d; return d; };
+  /* Nom et numéro officiels écrits ici : un lien falsifié ne peut pas les remplacer. */
+  var ENTREPRISE = "MOAYÉ'S INDUSTRIE", TEL_OFFICIEL = '0101050608';
+  var app = document.getElementById('app');
+  var P = null;
+  try {
+    var h = location.hash.replace(/^#/, '').replace(/-/g, '+').replace(/_/g, '/');
+    while (h.length % 4) h += '=';
+    var bin = atob(h), bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    P = JSON.parse(new TextDecoder().decode(bytes));
+    if (!P || typeof P !== 'object' || !P.l) P = null;
+  } catch(e){ P = null; }
+  if (!P){
+    app.innerHTML = '<div class="card err"><h2>Étiquette illisible</h2><p style="margin-top:8px;color:#5d6d64">Ce code ne contient pas d\'informations de lot. Scannez de nouveau le QR code imprimé sur l\'emballage.</p></div>';
+    return;
+  }
+  P.n = ENTREPRISE; if (TEL_OFFICIEL) P.t = TEL_OFFICIEL;
+  document.title = 'Lot ' + P.l + ' — ' + ENTREPRISE;
+  var dl = new Date(), auj = dl.getFullYear() + '-' + String(dl.getMonth() + 1).padStart(2, '0') + '-' + String(dl.getDate()).padStart(2, '0'), past = P.x && P.x < auj;
+  var q = +P.q || 0, stars = q ? '★★★★★'.slice(0, q) + '☆☆☆☆☆'.slice(0, 5 - q) : '';
+  var tel = waNum(P.t);
+  var rows = [
+    ['Produit', 'Attiéké frais'],
+    ['Date de production', dFr(P.d)],
+    P.o ? ['Origine du manioc', P.o] : null,
+    P.f ? ['Fermentation', P.f + ' heures'] : null,
+    q ? ['Contrôle qualité', '<span class="stars" aria-label="' + q + ' sur 5">' + stars + '</span>'] : null,
+    P.p ? ['Poids du pot', String(P.p).replace('.', ',') + ' kg'] : null,
+    P.v ? ['Lieu de production', P.v] : null
+  ].filter(Boolean);
+  var msgCmd = 'Bonjour ' + (P.n || '') + ', je souhaite commander de l\'attiéké (lot vu : ' + P.l + ').';
+  var msgPb = 'Bonjour ' + (P.n || '') + ', je vous signale un problème avec l\'attiéké du lot ' + P.l + ' (produit le ' + dFr(P.d) + ') : ';
+  app.innerHTML =
+    '<div class="card"><div class="ok"><div class="b" aria-hidden="true">✓</div><div><h2>Produit tracé</h2><span>Informations inscrites par le producteur à la fabrication</span></div></div>' +
+    '<div class="lot">Lot ' + esc(P.l) + '</div><dl>' +
+    rows.map(function(r){ return '<dt>' + r[0] + '</dt><dd>' + (r[0] === 'Contrôle qualité' ? r[1] : esc(r[1])) + '</dd>'; }).join('') + '</dl>' +
+    (P.x ? '<div class="dlc ' + (past ? 'past' : '') + '">' + (past ? 'Date limite dépassée : ' : 'À consommer jusqu\'au ') + '<b>' + dFr(P.x) + '</b>. Conserver au frais, à l\'abri du soleil.</div>' : '') +
+    '</div>' +
+    (tel ? '<div class="card btns"><a class="btn p" href="https://wa.me/' + tel + '?text=' + encodeURIComponent(msgCmd) + '">Commander sur WhatsApp</a>' +
+      '<a class="btn" href="tel:+' + tel + '">Appeler</a>' +
+      '<a class="btn" href="https://wa.me/' + tel + '?text=' + encodeURIComponent(msgPb) + '">Signaler un problème</a></div>' : '') +
+    '<p class="small">Page de traçabilité ' + esc(P.n || "MOAYÉ'S INDUSTRIE") + '. Les informations proviennent de la fiche de production du lot.</p>';
+})();
+</script>
+</body>
+</html>
