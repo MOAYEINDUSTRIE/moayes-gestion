@@ -2079,9 +2079,11 @@ function waRelance(id){
    Le lien porte la situation du client à l'heure de l'envoi (solde, 12 dernières opérations) dans la partie après « # » :
    rien n'est lu dans Firebase par le client, les règles ne changent pas. Le client y commande et paie par Wave. */
 function portailLien(id){
-  const c = clientById(id), mv = releveOf(id).slice(-12);
-  const o = {n:c.nom, s:creditOf(id), a:today() + 'T' + nowH().slice(0,5), pr:CFG.prix || 500,
+  const c = clientById(id), tout = releveOf(id), mv = tout.slice(-6), cr = creditOf(id);
+  const o = {n:c.nom, s:cr, a:today() + 'T' + nowH().slice(0,5), pr:CFG.prix || 500,
     h:mv.map(m => m.t === 'v' ? [m.d, 'v', num(m.o.qty), Math.round(num(m.o.montant)), Math.round(enc(m.o)), Math.round(m.bal)] : [m.d, 'r', 0, Math.round(num(m.o.montant)), 0, Math.round(m.bal)])};
+  /* le solde officiel (creditOf) tient compte des corrections et annulations : on les montre pour que la dernière ligne tombe juste */
+  const ecart = Math.round(cr - (tout.length ? tout[tout.length-1].bal : 0)); if (ecart) o.h.push([today(), 'a', 0, ecart, 0, Math.round(cr)]);
   const b = new TextEncoder().encode(JSON.stringify(o)); let bin = ''; b.forEach(x => bin += String.fromCharCode(x));
   return new URL('client/', location.href.split('#')[0].split('?')[0]).href + '#' + btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 }
@@ -2093,8 +2095,8 @@ function portailClient(id){
   const c = clientById(id); if (!c) return;
   window._portail = {id, lien:portailLien(id)};
   modal(`<h2>🔗 Espace client — ${esc(c.nom)}</h2>
-    <p class="small muted" style="margin:6px 0 12px">Un lien personnel : le client y voit son solde et ses 12 dernières opérations, commande de l'attiéké et paie par Wave. La situation est celle de l'envoi : renvoyez le lien après un paiement ou une livraison.</p>
-    <div style="text-align:center;margin-bottom:12px"><img src="${qrImg(window._portail.lien, 220)}" alt="QR de l'espace client" style="width:180px;height:180px;border:1px solid var(--line);border-radius:10px;background:#fff"><div class="small muted">À scanner sur place avec le téléphone du client</div></div>
+    <p class="small muted" style="margin:6px 0 12px">Un lien personnel : le client y voit son solde et ses 6 dernières opérations, commande de l'attiéké et paie par Wave. La situation est celle de l'envoi : renvoyez le lien après un paiement ou une livraison.</p>
+    <div style="text-align:center;margin-bottom:12px"><img src="${qrImg(window._portail.lien, 320)}" alt="QR de l'espace client" style="max-width:100%;height:auto;border:1px solid var(--line);border-radius:10px;background:#fff;image-rendering:pixelated"><div class="small muted">À scanner sur place avec le téléphone du client</div></div>
     <div class="row" style="gap:8px;flex-wrap:wrap">${c.tel ? `<button class="btn p" onclick="portailEnvoyer()">📲 Envoyer par WhatsApp</button>` : '<span class="small muted">Ajoutez un numéro au client pour lui envoyer le lien.</span>'}<button class="btn" onclick="openExt(window._portail.lien)">Voir comme le client</button><button class="btn" onclick="portailCopier()">Copier le lien</button></div>
     <div class="act"><button class="btn" onclick="closeModal()">Fermer</button></div>`);
 }
