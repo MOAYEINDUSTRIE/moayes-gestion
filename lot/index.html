@@ -41,6 +41,8 @@ dt{color:var(--muted);font-size:14px}dd{font-weight:600;text-align:right}
   var esc = function(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); };
   var dFr = function(d){ return /^\d{4}-\d{2}-\d{2}$/.test(d || '') ? d.split('-').reverse().join('/') : ''; };
   var waNum = function(t){ var d = String(t || '').replace(/\D/g, ''); if (d.indexOf('00') === 0) d = d.slice(2); if (d.length === 10) d = '225' + d; return d; };
+  /* Nom et numéro officiels écrits ici : un lien falsifié ne peut pas les remplacer. */
+  var ENTREPRISE = "MOAYÉ'S INDUSTRIE", TEL_OFFICIEL = '';
   var app = document.getElementById('app');
   var P = null;
   try {
@@ -55,9 +57,9 @@ dt{color:var(--muted);font-size:14px}dd{font-weight:600;text-align:right}
     app.innerHTML = '<div class="card err"><h2>Étiquette illisible</h2><p style="margin-top:8px;color:#5d6d64">Ce code ne contient pas d\'informations de lot. Scannez de nouveau le QR code imprimé sur l\'emballage.</p></div>';
     return;
   }
-  if (P.n) document.getElementById('ent').textContent = P.n;
-  document.title = 'Lot ' + P.l + ' — ' + (P.n || "MOAYÉ'S INDUSTRIE");
-  var auj = new Date().toISOString().slice(0, 10), past = P.x && P.x < auj;
+  P.n = ENTREPRISE; if (TEL_OFFICIEL) P.t = TEL_OFFICIEL;
+  document.title = 'Lot ' + P.l + ' — ' + ENTREPRISE;
+  var dl = new Date(), auj = dl.getFullYear() + '-' + String(dl.getMonth() + 1).padStart(2, '0') + '-' + String(dl.getDate()).padStart(2, '0'), past = P.x && P.x < auj;
   var q = +P.q || 0, stars = q ? '★★★★★'.slice(0, q) + '☆☆☆☆☆'.slice(0, 5 - q) : '';
   var tel = waNum(P.t);
   var rows = [
@@ -75,7 +77,7 @@ dt{color:var(--muted);font-size:14px}dd{font-weight:600;text-align:right}
     '<div class="card"><div class="ok"><div class="b" aria-hidden="true">✓</div><div><h2>Produit tracé</h2><span>Informations inscrites par le producteur à la fabrication</span></div></div>' +
     '<div class="lot">Lot ' + esc(P.l) + '</div><dl>' +
     rows.map(function(r){ return '<dt>' + r[0] + '</dt><dd>' + (r[0] === 'Contrôle qualité' ? r[1] : esc(r[1])) + '</dd>'; }).join('') + '</dl>' +
-    (P.x ? '<div class="dlc ' + (past ? 'past' : '') + '">' + (past ? 'Date limite dépassée : ' : 'À consommer de préférence avant le ') + '<b>' + dFr(P.x) + '</b>. Conserver au frais, à l\'abri du soleil.</div>' : '') +
+    (P.x ? '<div class="dlc ' + (past ? 'past' : '') + '">' + (past ? 'Date limite dépassée : ' : 'À consommer jusqu\'au ') + '<b>' + dFr(P.x) + '</b>. Conserver au frais, à l\'abri du soleil.</div>' : '') +
     '</div>' +
     (tel ? '<div class="card btns"><a class="btn p" href="https://wa.me/' + tel + '?text=' + encodeURIComponent(msgCmd) + '">Commander sur WhatsApp</a>' +
       '<a class="btn" href="tel:+' + tel + '">Appeler</a>' +
