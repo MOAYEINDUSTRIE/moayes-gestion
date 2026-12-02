@@ -17,6 +17,7 @@
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="qr.js"></script>
 <style>
 :root{
   --bg:#eef2ed; --card:#ffffff; --ink:#18261f; --muted:#64746b; --line:#dde5dd;
@@ -259,7 +260,7 @@ label.f{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-b
    charges, ajustements). Aucun solde saisi à la main.
    Format de données identique aux sauvegardes V30.
    ========================================================= */
-const VERSION = 'V2.20';
+const VERSION = 'V3.0';
 const LS_DATA = 'moayes_v2_data', LS_CFG = 'moayes_v2_cfg', LS_PIN = 'moayes_v2_pins', LS_TS = 'moayes_v2_ts';
 const FIREBASE_CONFIG = {
   apiKey:"AIzaSyCFIEAfd7ssJHbUWUYjCCqcgQ5HmUh9XFI", authDomain:"moayes-industrie.firebaseapp.com",
@@ -736,7 +737,7 @@ function saveTour(){
         const m = r.qty*CFG.prix, e = Math.min(r.paid, m);
         DATA.ventes.push({date:TOUR.date, client:c.nom, idClient:c.id, canal:c.type||'Restaurant', produit:'ATTIEKE', qty:r.qty, prix:CFG.prix, poids:CFG.poids,
           montant:m, montantBrut:m, remiseType:'', remiseValeur:0, remiseMontant:0, remiseMotif:'', remiseUser:'', user:u, heure:h,
-          encaisse:e, mode:TOUR.mode, paye: e>0?'O':'N', livreur:'', obs:''});
+          encaisse:e, mode:TOUR.mode, paye: e>0?'O':'N', livreur:'', obs:'', lot:lotAuto(TOUR.date)});
       }
       if (r.reg > 0){
         CACHE = null; const av = creditOf(c.id);
@@ -925,6 +926,7 @@ function editVente(i){
     {k:'mode', label:'Mode', type:'select', options:['Espèces','Mobile Money'], value:v?.mode||'Espèces'},
     {k:'canal', label:'Canal', type:'select', options:['Restaurant','Détail','Maquis','Grossiste'], value:v?.canal||'Restaurant'},
     {k:'livreur', label:'Livreur', type:'list', options:[...new Set(DATA.ventes.slice(-500).map(x=>x.livreur).filter(Boolean))], value:v?.livreur||''},
+    {k:'lot', label:'Lot livré (traçabilité)', type:'list', options:lotsRecents(), value:v?.lot||lotAuto(v?.date||today()), hint:'Proposé automatiquement : la dernière production avant la date de vente.'},
     {k:'obs', label:'Observation', value:v?.obs||'', full:true}
   ];
   const del = v ? `<div style="margin-top:12px"><button class="btn d sm" onclick="closeModal();delItem('ventes',${i})">Supprimer cette vente</button></div>` : '';
@@ -935,7 +937,7 @@ function editVente(i){
     const o = Object.assign(v ? {...v} : {canal:c.type||'Restaurant', produit:'ATTIEKE', livreur:'', user:'GOLI — '+ROLES[USER].name, heure:nowH()},
       {date:x.date, client:c.nom, idClient:c.id, qty:x.qty, prix:x.prix, poids:v?.poids||CFG.poids, montantBrut:brut, montant:m,
        remiseType:rm?x.remType:'', remiseValeur:x.remise, remiseMontant:rm, remiseMotif:x.motif, remiseUser:rm?'GOLI — '+ROLES[USER].name:'',
-       encaisse:e, paye:e>0?'O':'N', mode:x.mode, canal:x.canal, livreur:norm(x.livreur), obs:x.obs});
+       encaisse:e, paye:e>0?'O':'N', mode:x.mode, canal:x.canal, livreur:norm(x.livreur), obs:x.obs, lot:String(x.lot||'').trim().toUpperCase() || lotAuto(x.date)});
     if (!v && x.qty*CFG.poids > calc().stockKg + 0.01) audit('ventes','vente sur stock insuffisant','',`${c.nom} · ${x.qty} pots`,c.id);
     if (v){ audit('ventes','modification', v, o, c.id); DATA.ventes[i] = o; } else { DATA.ventes.push(o); proposerRecus([{id:c.id, date:o.date, qty:o.qty, montant:m, paye:e}]); }
   }, del);
@@ -949,10 +951,10 @@ VIEWS.production = () => {
   const K = calc();
   const L = DATA.production.map((p,i)=>({p,i})).sort((a,b) => a.p.date < b.p.date ? 1 : -1).slice(0, 90);
   const ms = K.months.slice(-4).reverse();
-  return header('Production', `Rendement de référence : ${kgSacTheo()} kg d'attiéké par sac (${hyp().rendement} kg brut − ${F(num(hyp().tauxPerte)*1000)/10} % de perte)`, `<button class="btn" onclick="declarePerte('manioc')">Perte de manioc</button><button class="btn p" onclick="editProd()">+ Production</button>`) + `
+  return header('Production', `Rendement de référence : ${kgSacTheo()} kg d'attiéké par sac (${hyp().rendement} kg brut − ${F(num(hyp().tauxPerte)*1000)/10} % de perte)`, `<button class="btn" onclick="declarePerte('manioc')">Perte de manioc</button><button class="btn" onclick="tracaReglages()">Étiquettes : réglages</button><button class="btn p" onclick="editProd()">+ Production</button>`) + `
   <div class="grid k3">${ms.slice(0,3).map(m => `<div class="card kpi"><div class="l">${fmtM(m.m)}</div><div class="v">${F(m.sacs)} <small>sacs</small></div><div class="d">${F(m.prodKg)} kg · ${F(m.prodKg/CFG.poids)} pots</div></div>`).join('')}</div>
-  <div class="card" style="margin-top:14px"><div class="tw"><table><tr><th>Date</th><th class="n">Sacs</th><th class="n">Kg</th><th class="n">≈ Pots</th><th>Fournisseur</th><th>Pesé</th><th></th></tr>
-  ${L.map(x => `<tr><td>${fmtD(x.p.date)} <span class="small muted">${esc(x.p.jour||'')}</span></td><td class="n">${num(x.p.sacs)}</td><td class="n">${F(x.p.kg)}</td><td class="n">${F(num(x.p.kg)/CFG.poids)}</td><td class="small">${esc(x.p.fourn||'')}</td><td>${x.p.pese?'<span class="tag">pesé</span>':'<span class="tag gr">théorique</span>'}</td><td class="n"><button class="btn sm" onclick="editProd(${x.i})">✎</button></td></tr>`).join('') || '<tr><td colspan="7" class="empty">Aucune production</td></tr>'}
+  <div class="card" style="margin-top:14px"><div class="tw"><table><tr><th>Date</th><th>Lot</th><th class="n">Sacs</th><th class="n">Kg</th><th class="n">≈ Pots</th><th>Fournisseur</th><th>Pesé</th><th></th></tr>
+  ${L.map(x => `<tr><td>${fmtD(x.p.date)} <span class="small muted">${esc(x.p.jour||'')}</span></td><td><button class="btn sm" onclick="ficheLot(${x.i})" title="Traçabilité et étiquettes QR">▦ ${esc(lotDe(x.i))}</button></td><td class="n">${num(x.p.sacs)}</td><td class="n">${F(x.p.kg)}</td><td class="n">${F(num(x.p.kg)/CFG.poids)}</td><td class="small">${esc(x.p.fourn||'')}</td><td>${x.p.pese?'<span class="tag">pesé</span>':'<span class="tag gr">théorique</span>'}</td><td class="n"><button class="btn sm" onclick="editProd(${x.i})">✎</button></td></tr>`).join('') || '<tr><td colspan="7" class="empty">Aucune production</td></tr>'}
   </table></div></div>`;
 };
 function editProd(i){
@@ -972,8 +974,124 @@ function editProd(i){
     const o = Object.assign(p ? {...p} : {achetes:0, cout:0, ferm:0, qual:'', resp:'', user:'GOLI — '+ROLES[USER].name, heure:nowH()},
       {date:v.date, jour:new Date(v.date+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'long'}), sacs:v.sacs, kg:pese?v.kg:theo, kgTheo:theo, pese, fourn:v.fourn, ferm:v.ferm, qual:v.qual, resp:norm(v.resp), obs:v.obs});
     if (v.sacs > calc().stockSacs + (p?num(p.sacs):0) + 0.01) toast('⚠️ Plus de sacs que le stock de manioc calculé');
-    if (p){ audit('production','modification', p, o, ''); DATA.production[i] = o; } else DATA.production.push(o);
+    if (p){ audit('production','modification', p, o, ''); DATA.production[i] = o; } else { numeroterLots(o.date); o.lot = lotSuivant(o.date); DATA.production.push(o); setTimeout(() => toast('Lot ' + o.lot + ' créé : touchez « ▦ ' + o.lot + ' » pour imprimer les étiquettes QR'), 400); }
   }, p ? `<div style="margin-top:12px"><button class="btn d sm" onclick="closeModal();delItem('production',${i})">Supprimer</button></div>` : '');
+}
+
+/* ---------- TRAÇABILITÉ : lots, étiquettes QR, rappel de lot (V3.0) ----------
+   Chaque production est un lot (MIAAMMJJ-NN). L'étiquette porte un QR qui ouvre lot/ : les informations du lot
+   sont DANS le lien (rien n'est lu en ligne, aucune règle Firebase n'est touchée). Chaque vente garde le lot livré,
+   ce qui permet de retrouver et prévenir les clients d'un lot. */
+function tracaCfg(){ return Object.assign({dlc:3, origine:'fournisseur'}, DATA.tracabilite || {}); }
+function lotsOrdonnes(){ return DATA.production.map((p,i) => ({p,i})).sort((a,b) => String(a.p.date||'').localeCompare(String(b.p.date||'')) || String(a.p.heure||'').localeCompare(String(b.p.heure||'')) || a.i - b.i); }
+function lotCode(date, n){ return 'MI' + String(date||'').replace(/-/g,'').slice(2) + '-' + String(n).padStart(2,'0'); }
+function lotDe(i){
+  const p = DATA.production[i]; if (!p) return '';
+  if (p.lot) return p.lot;
+  const pris = new Set(DATA.production.filter(x => x.date === p.date && x.lot).map(x => x.lot));
+  let n = 0; for (const x of lotsOrdonnes().filter(x => x.p.date === p.date && !x.p.lot)){ do { n++; } while (pris.has(lotCode(p.date, n))); if (x.i === i) return lotCode(p.date, n); }
+  return lotCode(p.date, 1);
+}
+function numeroterLots(date){ DATA.production.forEach((p,i) => { if (p.date === date && !p.lot) p._l = lotDe(i); }); DATA.production.forEach(p => { if (p._l){ p.lot = p._l; delete p._l; } }); }
+function lotSuivant(date){ const pris = new Set(DATA.production.filter(x => x.date === date).map((x) => x.lot).filter(Boolean)); let n = 1; while (pris.has(lotCode(date, n))) n++; return lotCode(date, n); }
+function lotIndex(lot){ const L = String(lot||'').trim().toUpperCase(); for (let i = 0; i < DATA.production.length; i++) if (lotDe(i) === L) return i; return -1; }
+function lotAuto(date){ const L = lotsOrdonnes().filter(x => x.p.date && x.p.date <= (date || today())); return L.length ? lotDe(L[L.length-1].i) : ''; }
+function lotsRecents(){ return lotsOrdonnes().slice(-40).reverse().map(x => lotDe(x.i)); }
+function lotOrigine(p){
+  const f = (DATA.fournisseurs||[]).find(x => norm(x.nom) === norm(p.fourn||''));
+  return tracaCfg().origine === 'aucune' ? '' : (f && f.zone) ? f.zone : (tracaCfg().origine === 'fournisseur' ? (p.fourn||'') : '');
+}
+function lotDLC(p){ const d = new Date((p.date||today()) + 'T12:00:00'); d.setDate(d.getDate() + (num(tracaCfg().dlc) || 3)); return d.toISOString().slice(0,10); }
+function lotLien(i){
+  const p = DATA.production[i], E = DATA.entreprise || {};
+  const o = {n:E.nom || "MOAYÉ'S INDUSTRIE", l:lotDe(i), d:p.date, x:lotDLC(p), p:CFG.poids || 1.3};
+  const og = lotOrigine(p); if (og) o.o = og;
+  if (num(p.qual)) o.q = num(p.qual);
+  if (num(p.ferm)) o.f = num(p.ferm);
+  if (E.ville) o.v = E.ville;
+  const t = E.tel || CFG.waPhone; if (t) o.t = String(t);
+  const b = new TextEncoder().encode(JSON.stringify(o)); let bin = ''; b.forEach(c => bin += String.fromCharCode(c));
+  return new URL('lot/', location.href.split('#')[0].split('?')[0]).href + '#' + btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+}
+function qrImg(texte, taille){
+  if (typeof qrcode !== 'function') return '';
+  const q = qrcode(0, 'L'); q.addData(texte, 'Byte'); q.make();
+  return q.createDataURL(Math.max(2, Math.round((taille || 200) / (q.getModuleCount() + 8))), 4 * Math.max(2, Math.round((taille || 200) / (q.getModuleCount() + 8))));
+}
+function clientsDuLot(i){
+  const lot = lotDe(i), p = DATA.production[i], ord = lotsOrdonnes(), k = ord.findIndex(x => x.i === i), suiv = ord.slice(k+1).find(x => x.p.date > p.date);
+  const fin = suiv ? suiv.p.date : '9999-12-31', G = {};
+  DATA.ventes.forEach(v => {
+    const exact = v.lot && v.lot === lot, estime = !v.lot && v.date >= p.date && v.date < fin;
+    if (!exact && !estime) return;
+    const id = v.idClient || norm(v.client), g = G[id] || (G[id] = {id:v.idClient, nom:v.client, pots:0, estime:false, der:''});
+    g.pots += num(v.qty); if (estime) g.estime = true; if (v.date > g.der) g.der = v.date;
+  });
+  return Object.values(G).sort((a,b) => b.pots - a.pots);
+}
+function ficheLot(i){
+  const p = DATA.production[i]; if (!p) return;
+  const lot = lotDe(i), lien = lotLien(i), C = clientsDuLot(i), ent = entNom(), og = lotOrigine(p);
+  const msg = c => `${bonjour(clientById(c.id) || {nom:c.nom})}\n\nPar précaution, ${ent} vous informe que l'attiéké du lot ${lot} (produit le ${dFr(p.date)}) fait l'objet d'une vérification. Merci de ne pas le vendre ni le consommer en attendant notre appel. Nous vous le remplacerons sans frais.\n\n${ent}`;
+  window._lot = {i, lien, msgs:C.map(c => { const cl = clientById(c.id) || {}; return cl.tel ? 'https://wa.me/' + waNum(cl.tel) + '?text=' + encodeURIComponent(msg(c)) : ''; })};
+  modal(`<h2>Lot ${esc(lot)}</h2>
+    <div class="grid" style="grid-template-columns:auto 1fr;gap:14px;align-items:center;margin:10px 0 14px">
+      <img src="${qrImg(lien, 150)}" alt="QR du lot ${esc(lot)}" style="width:132px;height:132px;border:1px solid var(--line);border-radius:10px;background:#fff">
+      <div class="small"><div><b>Produit le</b> ${fmtD(p.date)}${p.heure ? ' à ' + esc(p.heure) : ''}</div><div><b>${num(p.sacs)}</b> sacs · <b>${F(p.kg)}</b> kg · ≈ <b>${F(num(p.kg)/CFG.poids)}</b> pots</div>
+      ${og ? `<div><b>Origine</b> ${esc(og)}</div>` : ''}${num(p.qual) ? `<div><b>Qualité</b> ${num(p.qual)}/5</div>` : ''}${num(p.ferm) ? `<div><b>Fermentation</b> ${num(p.ferm)} h</div>` : ''}${p.resp ? `<div><b>Responsable</b> ${esc(p.resp)}</div>` : ''}
+      <div><b>À consommer avant</b> ${fmtD(lotDLC(p))}</div></div></div>
+    <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn p" onclick="etiquettesLot(${i})">Imprimer les étiquettes</button><button class="btn" onclick="openExt(window._lot.lien)">Voir la page client</button><button class="btn" onclick="partagerLienLot()">Copier le lien</button></div>
+    <h3 style="margin-top:18px">Clients livrés avec ce lot (${C.length})</h3>
+    ${C.length ? `<p class="small muted" style="margin:4px 0 8px">En cas de problème, prévenez-les en un geste. « estimé » = vente enregistrée sans lot, attribuée d'après la date.</p><div class="tw" style="max-height:240px;overflow:auto"><table>${C.map(c => { const cl = clientById(c.id) || {}; return `<tr><td><b>${esc(c.nom)}</b> ${c.estime ? '<span class="tag gr">estimé</span>' : ''}<div class="small muted">${F(c.pots)} pots · dernier ${fmtD(c.der)}</div></td><td class="n">${cl.tel ? `<button class="btn sm" onclick="lotPrevenir(${C.indexOf(c)})">Prévenir</button>` : '<span class="small muted">pas de numéro</span>'}</td></tr>`; }).join('')}</table></div>` : '<p class="small muted">Aucune vente rattachée à ce lot pour le moment.</p>'}
+    <div class="act"><button class="btn" onclick="closeModal()">Fermer</button></div>`);
+}
+function lotPrevenir(k){ const u = window._lot && window._lot.msgs[k]; if (u){ audit('production','rappel de lot (WhatsApp)','',lotDe(window._lot.i),''); openExt(u); } }
+function partagerLienLot(){
+  const l = window._lot && window._lot.lien; if (!l) return;
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(l).then(() => toast('Lien du lot copié'), () => prompt('Copiez le lien :', l));
+  else prompt('Copiez le lien :', l);
+}
+function etiquettesLot(i){
+  const p = DATA.production[i], pots = Math.max(1, Math.round(num(p.kg) / (CFG.poids || 1.3)));
+  form('Étiquettes du lot ' + esc(lotDe(i)), [
+    {k:'n', label:"Nombre d'étiquettes", type:'number', value:Math.min(pots, 240), hint:`≈ ${F(pots)} pots dans ce lot. 24 étiquettes par page A4 (3 × 8).`},
+    {k:'f', label:'Format', type:'select', options:[['a4','Planche A4 (24 par page)'],['grand','Grandes étiquettes (8 par page)']], value:'a4'}
+  ], v => {
+    const n = Math.max(1, Math.min(480, Math.round(v.n || 1)));
+    if (!p.lot){ numeroterLots(p.date); audit('production','numérotation du lot','',lotDe(i),''); }
+    imprimerEtiquettes(i, n, v.f);
+  });
+}
+function imprimerEtiquettes(i, n, fmt){
+  const p = DATA.production[i], E = DATA.entreprise || {}, lot = lotDe(i), img = qrImg(lotLien(i), 300), grand = fmt === 'grand';
+  const logo = E.logo || (typeof LOGO_DATA !== 'undefined' && LOGO_DATA) || new URL('logo.png', location.href).href;
+  const one = `<div class="et"><img class="q" src="${img}" alt=""><div class="tx"><img class="lg" src="${logo}" alt="" onerror="this.remove()"><b>${esc(E.nom || "MOAYÉ'S INDUSTRIE")}</b><span>Attiéké frais · ${String(CFG.poids || 1.3).replace('.', ',')} kg</span><span class="lot">Lot ${esc(lot)}</span><span>Produit le ${dFr(p.date)}</span><span>À consommer avant le <b>${dFr(lotDLC(p))}</b></span><span class="sc">Scannez : origine et qualité</span></div></div>`;
+  const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Étiquettes lot ${esc(lot)}</title><style>
+    @page{size:A4;margin:8mm}*{box-sizing:border-box;margin:0;padding:0}body{font-family:Arial,Helvetica,sans-serif;color:#111}
+    .pg{display:grid;grid-template-columns:repeat(${grand ? 2 : 3},1fr);gap:${grand ? '6mm' : '3mm'}}
+    .et{border:1px dashed #999;border-radius:3mm;padding:${grand ? '5mm' : '2.2mm'};display:flex;gap:${grand ? '4mm' : '2mm'};align-items:center;height:${grand ? '64mm' : '33mm'};break-inside:avoid;overflow:hidden}
+    .q{width:${grand ? '44mm' : '26mm'};height:${grand ? '44mm' : '26mm'};flex:none;image-rendering:pixelated}
+    .tx{display:flex;flex-direction:column;gap:${grand ? '1.2mm' : '.4mm'};font-size:${grand ? '11pt' : '6.6pt'};line-height:1.2;min-width:0}
+    .tx b{font-size:${grand ? '13pt' : '7.6pt'};color:#173f2f}.lg{height:${grand ? '12mm' : '6mm'};width:auto;align-self:flex-start}
+    .lot{font-family:Consolas,monospace;font-weight:700;font-size:${grand ? '12pt' : '7.4pt'}}.sc{color:#555;font-size:${grand ? '9pt' : '5.6pt'}}
+    .np{margin:12px 0;font-family:Arial}@media print{.np{display:none}}</style></head><body>
+    <p class="np"><button onclick="print()" style="padding:10px 18px;font-size:15px">Imprimer / Enregistrer en PDF</button> ${n} étiquette(s) · lot ${esc(lot)}</p>
+    <div class="pg">${one.repeat(n)}</div>${typeof AB !== 'undefined' && AB ? '' : '<script>setTimeout(function(){print()},500)<\/script>'}</body></html>`;
+  if (typeof AB !== 'undefined' && AB){ AB.printHtml(html, 'Etiquettes lot ' + lot); return; }
+  const w = window.open('', '_blank'); if (!w){ toast('Autorisez les fenêtres pop-up pour imprimer'); return; }
+  w.document.write(html); w.document.close();
+}
+function tracaReglages(){
+  const t = tracaCfg();
+  form('Étiquettes et traçabilité', [
+    {k:'dlc', label:'Durée de consommation conseillée (jours après production)', type:'number', value:t.dlc, hint:"Imprimée sur l'étiquette : « À consommer avant le … »."},
+    {k:'origine', label:'Origine du manioc affichée au client', type:'select', options:[['fournisseur','Zone du fournisseur, sinon son nom'],['zone','Zone du fournisseur seulement'],['aucune','Ne pas afficher']], value:t.origine},
+    {k:'tel', label:'Téléphone WhatsApp affiché aux clients', type:'tel', value:(DATA.entreprise||{}).tel || CFG.waPhone || '', hint:'Pour « Commander » et « Signaler un problème » sur la page du lot.'}
+  ], v => {
+    DATA.tracabilite = {dlc:Math.max(1, Math.min(30, Math.round(v.dlc || 3))), origine:v.origine};
+    DATA.entreprise = Object.assign({}, DATA.entreprise || {}, {tel:v.tel});
+    audit('production','réglages traçabilité','',JSON.stringify(DATA.tracabilite),'');
+  });
 }
 
 /* ---------- ACHATS MANIOC ---------- */
