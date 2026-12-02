@@ -42,7 +42,7 @@ dt{color:var(--muted);font-size:14px}dd{font-weight:600;text-align:right}
   var dFr = function(d){ return /^\d{4}-\d{2}-\d{2}$/.test(d || '') ? d.split('-').reverse().join('/') : ''; };
   var waNum = function(t){ var d = String(t || '').replace(/\D/g, ''); if (d.indexOf('00') === 0) d = d.slice(2); if (d.length === 10) d = '225' + d; return d; };
   /* Nom et numéro officiels écrits ici : un lien falsifié ne peut pas les remplacer. */
-  var ENTREPRISE = "MOAYÉ'S INDUSTRIE", TEL_OFFICIEL = '';
+  var ENTREPRISE = "MOAYÉ'S INDUSTRIE", TEL_OFFICIEL = '0101050608';
   var app = document.getElementById('app');
   var P = null;
   try {
