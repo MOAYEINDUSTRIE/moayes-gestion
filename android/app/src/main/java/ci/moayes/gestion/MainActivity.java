@@ -21,6 +21,7 @@ import android.provider.MediaStore;
 import android.util.Base64;
 import android.view.View;
 import android.view.Window;
+import android.webkit.GeolocationPermissions;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -48,6 +49,9 @@ public class MainActivity extends Activity {
     private static final String APP_HOST = "moayeindustrie.github.io";
     private static final int REQ_FILE = 41;
     private static final int REQ_STORAGE = 42;
+    private static final int REQ_GEO = 43;
+    private GeolocationPermissions.Callback geoCallback;
+    private String geoOrigin;
 
     private WebView web;
     private WebView printView;
@@ -68,6 +72,7 @@ public class MainActivity extends Activity {
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
+        s.setGeolocationEnabled(true);
         s.setDatabaseEnabled(true);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
         s.setMediaPlaybackRequiresUserGesture(true);
@@ -100,6 +105,17 @@ public class MainActivity extends Activity {
         });
 
         web.setWebChromeClient(new WebChromeClient() {
+            /* Position GPS pour la carte des clients (V3.2) : demandée seulement quand l'utilisateur la réclame. */
+            @Override
+            public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback callback) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
+                        && checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+                    geoCallback = callback; geoOrigin = origin;
+                    requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION}, REQ_GEO);
+                } else {
+                    callback.invoke(origin, true, false);
+                }
+            }
             @Override
             public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> cb, FileChooserParams params) {
                 if (fileCallback != null) fileCallback.onReceiveValue(null);
@@ -196,6 +212,13 @@ public class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(requestCode, permissions, results);
+        if (requestCode == REQ_GEO && geoCallback != null) {
+            boolean ok = results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED;
+            geoCallback.invoke(geoOrigin, ok, false);
+            if (!ok) toast("Position refusée : vous pouvez coller un lien Google Maps à la place");
+            geoCallback = null; geoOrigin = null;
+            return;
+        }
         if (requestCode == REQ_STORAGE && pendingData != null) {
             if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) saveFile(pendingName, pendingMime, pendingData);
             else toast("Autorisation refusée : fichier non enregistré");

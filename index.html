@@ -260,7 +260,7 @@ label.f{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-b
    charges, ajustements). Aucun solde saisi à la main.
    Format de données identique aux sauvegardes V30.
    ========================================================= */
-const VERSION = 'V3.1';
+const VERSION = 'V3.2';
 const LS_DATA = 'moayes_v2_data', LS_CFG = 'moayes_v2_cfg', LS_PIN = 'moayes_v2_pins', LS_TS = 'moayes_v2_ts';
 const FIREBASE_CONFIG = {
   apiKey:"AIzaSyCFIEAfd7ssJHbUWUYjCCqcgQ5HmUh9XFI", authDomain:"moayes-industrie.firebaseapp.com",
@@ -271,9 +271,9 @@ const FIREBASE_CONFIG = {
 const CATS = ['Transport','Emballage','Énergie','Salaire','Autre'];
 const ROLES = {
   admin:      {name:'Propriétaire', pages:'*', def:'1234'},
-  directrice: {name:'Directrice', pages:['home','tournee','clients','client','reglements','ventes','production','achats','charges','stock','tresorerie','rh','rapports','etats','previsions','journal','guide'], def:'1111'},
+  directrice: {name:'Directrice', pages:['home','tournee','clients','client','carte','reglements','ventes','production','achats','charges','stock','tresorerie','rh','rapports','etats','previsions','journal','guide'], def:'1111'},
   comptable:  {name:'Comptable', pages:['tresorerie','reglements','charges','rapports','etats','journal','guide'], def:'3333'},
-  vendeur:    {name:'Vendeur', pages:['tournee','ventes','clients','client','guide'], def:'0000'},
+  vendeur:    {name:'Vendeur', pages:['tournee','ventes','clients','client','carte','guide'], def:'0000'},
   producteur: {name:'Producteur', pages:['production','achats','stock','guide'], def:'2222'}
 };
 const isMgr = () => USER === 'admin' || USER === 'directrice';
@@ -465,6 +465,7 @@ function syncLegacy(){
 
 /* ---------- icônes ---------- */
 const ICONS = {
+  carte:'<path d="M12 21s-6-5.4-6-11a6 6 0 0112 0c0 5.6-6 11-6 11z"/><circle cx="12" cy="10" r="2.3"/>',
   home:'<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
   tournee:'<path d="M3 7h11v9H3z"/><path d="M14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>',
   clients:'<circle cx="9" cy="8" r="3.2"/><path d="M3 20c.5-3.6 3-5.5 6-5.5s5.5 1.9 6 5.5"/><path d="M16 4.6a3.2 3.2 0 010 6.3"/><path d="M18 14.8c1.7.7 2.8 2.4 3 5.2"/>',
@@ -490,7 +491,7 @@ const SHORT = {home:'Accueil', tournee:'Tournée', clients:'Clients', reglements
 
 /* ---------- navigation ---------- */
 const PAGES = [
-  ['home','◉','Accueil'], ['tournee','✚','Tournée du jour'], ['clients','◎','Clients & crédits'], ['reglements','✓','Règlements'],
+  ['home','◉','Accueil'], ['tournee','✚','Tournée du jour'], ['clients','◎','Clients & crédits'], ['carte','⌖','Carte & itinéraire'], ['reglements','✓','Règlements'],
   ['ventes','▤','Ventes'], ['production','▣','Production'], ['achats','▥','Achats manioc'],
   ['charges','▦','Charges'], ['stock','▧','Stock'], ['tresorerie','◈','Trésorerie'], ['rh','☺','Salaires & RH'], ['rapports','▲','Rapports'],
   ['etats','≡','États financiers'], ['previsions','➚','Prévisions & conseils'], ['journal','⌚','Journal & contrôle'], ['comptes','🔐','Comptes utilisateurs'], ['guide','?','Mode d\'emploi'], ['params','⚙','Paramètres']
@@ -788,7 +789,7 @@ VIEWS.client = () => {
   const pots30 = m30.reduce((s,m)=>s+num(m.o.qty),0);
   const rows = mv.slice().reverse().slice(0, 120);
   return header(esc(c.nom), `${esc(c.type||'')} · ${esc(c.zone||'zone non renseignée')} ${c.tel?'· '+esc(c.tel):''}`,
-    `<button class="btn" onclick="go('clients')">← Retour</button>${isMgr()?`<button class="btn" onclick="editClient('${c.id}')">Modifier</button>`:''}${c.tel?`<button class="btn" onclick="waRelance('${c.id}')">📲 Relancer</button>`:''}<button class="btn" onclick="portailClient('${c.id}')">🔗 Espace client</button><button class="btn" onclick="exportClient('${c.id}','xlsx')">📊 Historique Excel</button><button class="btn" onclick="exportClient('${c.id}','pdf')">🧾 Relevé PDF</button><button class="btn" onclick="facture('${c.id}')">🧾 Facture</button><button class="btn p" onclick="addReglement('${c.id}')">Encaisser une dette</button>`) + `
+    `<button class="btn" onclick="go('clients')">← Retour</button>${isMgr()?`<button class="btn" onclick="editClient('${c.id}')">Modifier</button>`:''}${c.tel?`<button class="btn" onclick="waRelance('${c.id}')">📲 Relancer</button>`:''}<button class="btn" onclick="portailClient('${c.id}')">🔗 Espace client</button><button class="btn" onclick="posClient('${c.id}')">📍 ${c.lat ? 'Position' : 'Ajouter la position'}</button><button class="btn" onclick="exportClient('${c.id}','xlsx')">📊 Historique Excel</button><button class="btn" onclick="exportClient('${c.id}','pdf')">🧾 Relevé PDF</button><button class="btn" onclick="facture('${c.id}')">🧾 Facture</button><button class="btn p" onclick="addReglement('${c.id}')">Encaisser une dette</button>`) + `
   <div class="grid k3">
     <div class="card kpi ${cr>0?'':'hero'}"><div class="l">Doit actuellement</div><div class="v ${cr>0?'dn':''}">${F(cr)} <small>F</small></div><div class="d">Calculé sur ${mv.length} opérations</div></div>
     <div class="card kpi"><div class="l">30 derniers jours</div><div class="v">${pots30} <small>pots</small></div><div class="d">${m30.length} livraisons · ${FC(pots30*CFG.prix)}</div></div>
@@ -2075,6 +2076,166 @@ function waRelance(id){
       : `${bj},\n\nNous vous informons qu'à la date du ${le}, votre compte client est soldé.\n${ent} vous remercie pour votre fidélité.\n\nCordialement,\n${ent}`;
   openExt(`https://wa.me/${waNum(c.tel)}?text=${encodeURIComponent(msg)}`);
 }
+/* ---------- CARTE DES CLIENTS ET ITINÉRAIRE (V3.2) ----------
+   Positions GPS enregistrées dans la fiche client (lat, lng). Carte OpenStreetMap (Leaflet, chargé à la demande),
+   ordre de livraison le plus court (plus proche voisin puis 2-opt), itinéraire ouvert dans Google Maps. */
+const aGPS = o => o && isFinite(+o.lat) && isFinite(+o.lng) && (+o.lat || +o.lng);
+function distKm(a, b){ const R = 6371, r = x => x * Math.PI / 180, dl = r(b.lat - a.lat), dg = r(b.lng - a.lng); const h = Math.sin(dl/2)**2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dg/2)**2; return 2 * R * Math.asin(Math.min(1, Math.sqrt(h))); }
+function lirePosition(txt){
+  const t = String(txt||'').trim();
+  const m = t.match(/@(-?\d+\.\d+),\s*(-?\d+\.\d+)/) || t.match(/[?&](?:q|query|ll|destination)=(-?\d+\.\d+)(?:,|%2C)\s*(-?\d+\.\d+)/i) || t.match(/(-?\d{1,2}\.\d{3,})\s*[,; ]\s*(-?\d{1,3}\.\d{3,})/);
+  if (!m) return null; const lat = +m[1], lng = +m[2];
+  return Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? {lat, lng} : null;
+}
+function gmapsPoint(o){ return `https://www.google.com/maps/search/?api=1&query=${o.lat},${o.lng}`; }
+function posClient(id){
+  const c = clientById(id); if (!c) return;
+  window._pos = {id};
+  modal(`<h2>📍 Position — ${esc(c.nom)}</h2>
+    <p class="small muted" style="margin:6px 0 12px">${aGPS(c) ? `Enregistrée${c.posDate ? ' le ' + fmtD(c.posDate) : ''} : ${(+c.lat).toFixed(5)}, ${(+c.lng).toFixed(5)}${c.posPrec ? ' (± ' + Math.round(c.posPrec) + ' m)' : ''}.` : 'Aucune position enregistrée.'}</p>
+    <button class="btn p" style="width:100%" onclick="posIci()">📡 Je suis chez le client : utiliser ma position</button>
+    <div class="small muted" id="posEtat" style="margin:6px 0 12px"></div>
+    <label class="f" for="posTxt">Ou collez un lien Google Maps ou des coordonnées</label>
+    <input class="inp" id="posTxt" placeholder="https://maps.app.goo.gl/… ou 4.7485, -6.6363">
+    <div class="small muted" style="margin-top:4px">Dans Google Maps : appui long sur le lieu, puis copiez les chiffres affichés.</div>
+    <div class="act">${aGPS(c) ? `<button class="btn" onclick="openExt(gmapsPoint(clientById(window._pos.id)))">Voir sur Google Maps</button><button class="btn d" onclick="posEffacer()">Effacer</button>` : ''}<button class="btn" onclick="closeModal()">Fermer</button><button class="btn p" onclick="posColler()">Enregistrer</button></div>`);
+}
+function posSauver(id, lat, lng, prec){
+  const c = clientById(id); if (!c) return;
+  const avant = aGPS(c) ? `${c.lat},${c.lng}` : '';
+  c.lat = Math.round(lat * 1e6) / 1e6; c.lng = Math.round(lng * 1e6) / 1e6; c.posDate = today(); if (prec) c.posPrec = Math.round(prec); else delete c.posPrec;
+  audit('clients', 'position GPS', avant, `${c.lat},${c.lng}`, id); save(); closeModal(); render(); toast('📍 Position enregistrée pour ' + c.nom);
+}
+function posIci(){
+  const e = $('#posEtat');
+  if (!navigator.geolocation){ e.textContent = 'Ce téléphone ne donne pas sa position : collez un lien Google Maps.'; return; }
+  e.textContent = 'Recherche du GPS… restez dehors quelques secondes.';
+  navigator.geolocation.getCurrentPosition(p => {
+    const pr = p.coords.accuracy;
+    if (pr > 150 && !confirm(`Position peu précise (± ${Math.round(pr)} m). L'enregistrer quand même ?`)){ e.textContent = 'Réessayez à l\'extérieur, GPS activé.'; return; }
+    posSauver(window._pos.id, p.coords.latitude, p.coords.longitude, pr);
+  }, err => { e.textContent = err.code === 1 ? 'Position refusée : autorisez la localisation pour l\'application, ou collez un lien Google Maps.' : 'GPS indisponible : activez la localisation ou collez un lien Google Maps.'; }, {enableHighAccuracy:true, timeout:20000, maximumAge:0});
+}
+function posColler(){
+  const v = $('#posTxt').value; if (!v.trim()){ closeModal(); return; }
+  const o = lirePosition(v);
+  if (!o){ toast("Je n'ai pas trouvé de coordonnées. Les liens courts (maps.app.goo.gl) ne les contiennent pas : ouvrez-les puis copiez les chiffres du lieu."); return; }
+  posSauver(window._pos.id, o.lat, o.lng, 0);
+}
+function posEffacer(){ const c = clientById(window._pos.id); audit('clients','position GPS effacée', `${c.lat},${c.lng}`, '', c.id); delete c.lat; delete c.lng; delete c.posDate; delete c.posPrec; save(); closeModal(); render(); }
+function depot(){ const E = DATA.entreprise || {}; return aGPS(E) ? {lat:+E.lat, lng:+E.lng} : null; }
+function depotIci(){
+  if (!navigator.geolocation){ toast('Position indisponible sur ce téléphone'); return; }
+  toast('Recherche du GPS…');
+  navigator.geolocation.getCurrentPosition(p => { DATA.entreprise = Object.assign({}, DATA.entreprise || {}, {lat:Math.round(p.coords.latitude*1e6)/1e6, lng:Math.round(p.coords.longitude*1e6)/1e6}); audit('params','position du dépôt','',`${DATA.entreprise.lat},${DATA.entreprise.lng}`,''); save(); render(); toast('Dépôt enregistré : départ des itinéraires'); },
+    () => toast('Position refusée ou GPS éteint'), {enableHighAccuracy:true, timeout:20000});
+}
+/* ordre le plus court : plus proche voisin, puis améliorations 2-opt (chemin ouvert, départ fixe) */
+function ordreCourt(dep, pts){
+  if (!pts.length) return [];
+  const rest = pts.slice(), out = []; let cur = dep || rest[0];
+  if (!dep){ out.push(rest.shift()); cur = out[0]; }
+  while (rest.length){ let k = 0, best = Infinity; rest.forEach((p,i) => { const d = distKm(cur, p); if (d < best){ best = d; k = i; } }); cur = rest.splice(k, 1)[0]; out.push(cur); }
+  const all = dep ? [dep, ...out] : out, L = (a,b) => distKm(all[a], all[b]);
+  let mieux = true, tours = 0;
+  while (mieux && tours++ < 60){ mieux = false;
+    for (let i = dep ? 1 : 0; i < all.length - 2; i++) for (let j = i + 1; j < all.length - 1; j++){
+      const avant = (i > 0 ? L(i-1, i) : 0) + L(j, j+1), apres = (i > 0 ? L(i-1, j) : 0) + L(i, j+1);
+      if (apres + 1e-9 < avant){ all.splice(i, j - i + 1, ...all.slice(i, j + 1).reverse()); mieux = true; } } }
+  return dep ? all.slice(1) : all;
+}
+let CARTE = null, ITI = null;
+function chargerLeaflet(){
+  if (window.L && L.map) return Promise.resolve();
+  if (window._lfP) return window._lfP;
+  return window._lfP = new Promise((ok, ko) => {
+    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'vendor/leaflet/leaflet.css'; document.head.appendChild(css);
+    const js = document.createElement('script'); js.src = 'vendor/leaflet/leaflet.js'; js.onload = ok; js.onerror = () => { window._lfP = null; ko(); }; document.head.appendChild(js);
+  });
+}
+function clientsSelectionnables(){
+  const K = calc(), depuis = addDays(today(), -14), act = {};
+  DATA.ventes.forEach(v => { if (v.date >= depuis){ const k = K.keyOf(v); act[k] = (act[k]||0) + num(v.qty); } });
+  const tour = new Set(TOUR ? TOUR.rows.filter(r => r.qty > 0).map(r => r.id) : []);
+  return DATA.clients.filter(c => !c.archive).map(c => ({c, gps:aGPS(c), recent:act[c.id]||0, tour:tour.has(c.id), cr:creditOf(c.id)}));
+}
+VIEWS.carte = () => {
+  const L0 = clientsSelectionnables(), avec = L0.filter(x => x.gps), sans = L0.filter(x => !x.gps && x.recent);
+  if (!window._itiSel){ const t = avec.filter(x => x.tour); window._itiSel = new Set((t.length ? t : avec.filter(x => x.recent)).map(x => x.c.id)); }
+  const dep = depot();
+  return header('Carte & itinéraire', `${avec.length} client${avec.length > 1 ? 's' : ''} placé${avec.length > 1 ? 's' : ''} sur ${L0.length}${sans.length ? ' · ' + sans.length + ' client(s) actifs sans position' : ''}`,
+    `<button class="btn" onclick="depotIci()">🏭 ${dep ? 'Déplacer le dépôt ici' : 'Le dépôt est ici'}</button>`) + `
+  <div class="card" style="padding:0;overflow:hidden"><div id="map" style="position:relative;z-index:0;height:min(58vh,520px);background:#e8eee9;display:grid;place-items:center"><span class="small muted">Chargement de la carte…</span></div>
+    <div class="small muted" style="padding:8px 12px"><span style="color:#b3402e">●</span> doit de l'argent · <span style="color:#24624a">●</span> à jour · <span style="color:#c8862a">■</span> dépôt · Fond de carte © OpenStreetMap</div></div>
+  <div class="card" style="margin-top:14px"><h3>Itinéraire de livraison</h3>
+    <p class="small muted" style="margin:4px 0 10px">Cochez les clients à livrer (par défaut : la tournée du jour, sinon les clients servis ces 14 derniers jours). Départ : ${dep ? 'le dépôt' : 'votre position actuelle'}.</p>
+    <div class="tw" style="max-height:260px;overflow:auto"><table>${avec.sort((a,b) => (b.tour - a.tour) || (b.recent - a.recent) || a.c.nom.localeCompare(b.c.nom)).map(x => `<tr><td style="width:34px"><input type="checkbox" ${window._itiSel.has(x.c.id) ? 'checked' : ''} onchange="itiCocher('${x.c.id}',this.checked)" aria-label="Livrer ${esc(x.c.nom)}"></td><td><b>${esc(x.c.nom)}</b><div class="small muted">${esc(x.c.zone||'')}${x.tour ? ' · tournée du jour' : ''}${x.recent ? ' · ' + x.recent + ' pots / 14 j' : ''}</div></td><td class="n">${x.cr > 0 ? `<span class="dn">${FC(x.cr)}</span>` : '<span class="small muted">à jour</span>'}</td></tr>`).join('') || '<tr><td class="empty">Aucun client placé. Ouvrez une fiche client → « 📍 Ajouter la position ».</td></tr>'}</table></div>
+    <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn p" onclick="itiCalculer()">Calculer l'ordre le plus court</button><button class="btn" onclick="window._itiSel=new Set();render()">Tout décocher</button></div>
+    <div id="itiRes" style="margin-top:12px"></div></div>
+  ${sans.length ? `<div class="card" style="margin-top:14px"><h3>Clients actifs sans position (${sans.length})</h3><p class="small muted">Lors de la prochaine livraison, ouvrez leur fiche et touchez « 📍 Ajouter la position ».</p><div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">${sans.slice(0,40).map(x => `<button class="btn sm" onclick="posClient('${x.c.id}')">${esc(x.c.nom)}</button>`).join('')}</div></div>` : ''}`;
+};
+AFTER.carte = () => {
+  chargerLeaflet().then(() => {
+    const el = $('#map'); if (!el) return; el.innerHTML = '';
+    if (CARTE){ try { CARTE.remove(); } catch(e){} }
+    const pts = clientsSelectionnables().filter(x => x.gps), dep = depot();
+    CARTE = L.map(el, {zoomControl:true});
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'© OpenStreetMap'}).addTo(CARTE);
+    const B = [];
+    pts.forEach(x => { const ll = [+x.c.lat, +x.c.lng]; B.push(ll);
+      L.circleMarker(ll, {radius:9, color:'#fff', weight:2, fillColor:x.cr > 0 ? '#b3402e' : '#24624a', fillOpacity:.95}).addTo(CARTE)
+        .bindPopup(`<b>${esc(x.c.nom)}</b><br>${x.cr > 0 ? 'Doit ' + FC(x.cr) : 'À jour'}<br><a href="#" onclick="openExt(gmapsPoint({lat:${ll[0]},lng:${ll[1]}}));return false">Y aller</a>${x.c.tel ? ` · <a href="tel:${esc(x.c.tel)}">Appeler</a>` : ''} · <a href="#" onclick="go('client','${x.c.id}');return false">Fiche</a>`); });
+    if (dep){ B.push([dep.lat, dep.lng]); L.marker([dep.lat, dep.lng], {icon:L.divIcon({className:'', html:'<div style="width:18px;height:18px;background:#c8862a;border:2px solid #fff;border-radius:4px;box-shadow:0 1px 4px rgba(0,0,0,.4)"></div>', iconSize:[18,18]})}).addTo(CARTE).bindPopup('Dépôt'); }
+    if (B.length) CARTE.fitBounds(B, {padding:[30,30], maxZoom:16}); else CARTE.setView([4.75, -6.64], 12);
+    if (ITI) itiDessiner();
+  }).catch(() => { const el = $('#map'); if (el) el.innerHTML = '<span class="small muted" style="padding:20px;text-align:center">Carte indisponible sans internet. L\'itinéraire fonctionne quand même et s\'ouvre dans Google Maps.</span>'; });
+};
+function itiCocher(id, on){ if (!window._itiSel) window._itiSel = new Set(); on ? window._itiSel.add(id) : window._itiSel.delete(id); }
+function itiCalculer(){
+  const ids = [...(window._itiSel || [])], pts = ids.map(clientById).filter(aGPS).map(c => ({id:c.id, nom:c.nom, lat:+c.lat, lng:+c.lng}));
+  if (!pts.length){ toast('Cochez au moins un client placé sur la carte'); return; }
+  const fin = dep => {
+    const ord = ordreCourt(dep, pts); let km = 0, prev = dep;
+    ord.forEach(p => { p.km = prev ? distKm(prev, p) : 0; km += p.km; prev = p; });
+    ITI = {dep, ord, km}; itiAfficher(); itiDessiner();
+  };
+  const d = depot(); if (d) return fin(d);
+  if (!navigator.geolocation) return fin(null);
+  toast('Recherche de votre position…');
+  navigator.geolocation.getCurrentPosition(p => fin({lat:p.coords.latitude, lng:p.coords.longitude}), () => { toast('Position indisponible : départ du premier client'); fin(null); }, {enableHighAccuracy:true, timeout:15000, maximumAge:60000});
+}
+function itiLiens(){
+  /* Google Maps accepte au plus 9 étapes intermédiaires par lien : on découpe les longues tournées */
+  const pts = ITI.ord, L = [], pas = 10; let depart = ITI.dep;
+  for (let i = 0; i < pts.length; i += pas){
+    const seg = pts.slice(i, i + pas), dest = seg[seg.length - 1], way = seg.slice(0, -1);
+    L.push(`https://www.google.com/maps/dir/?api=1${depart ? `&origin=${depart.lat},${depart.lng}` : ''}&destination=${dest.lat},${dest.lng}${way.length ? '&waypoints=' + way.map(p => p.lat + ',' + p.lng).join('%7C') : ''}&travelmode=driving`);
+    depart = dest;
+  }
+  return L;
+}
+function itiAfficher(){
+  const el = $('#itiRes'); if (!el || !ITI) return;
+  const liens = itiLiens(); window._itiLiens = liens;
+  el.innerHTML = `<div class="alert">${ITI.ord.length} arrêt${ITI.ord.length > 1 ? 's' : ''} · environ <b>${(ITI.km * 1.3).toFixed(1).replace('.', ',')} km</b> de route (${ITI.km.toFixed(1).replace('.', ',')} km à vol d'oiseau)</div>
+    <ol style="margin:10px 0 10px 22px">${ITI.ord.map(p => `<li style="margin:4px 0"><b>${esc(p.nom)}</b> <span class="small muted">· ${p.km.toFixed(1).replace('.', ',')} km</span></li>`).join('')}</ol>
+    <div class="row" style="gap:8px;flex-wrap:wrap">${liens.map((u,i) => `<button class="btn p" onclick="openExt(window._itiLiens[${i}])">🧭 Ouvrir dans Google Maps${liens.length > 1 ? ' (partie ' + (i+1) + '/' + liens.length + ')' : ''}</button>`).join('')}<button class="btn" onclick="itiPartager()">📲 Envoyer au livreur</button></div>`;
+}
+function itiDessiner(){
+  if (!CARTE || !ITI || !window.L) return;
+  if (window._itiCouche){ try { CARTE.removeLayer(window._itiCouche); } catch(e){} }
+  const g = L.layerGroup(), pts = (ITI.dep ? [ITI.dep] : []).concat(ITI.ord);
+  L.polyline(pts.map(p => [p.lat, p.lng]), {color:'#2f5f8a', weight:4, opacity:.8, dashArray:'8 6'}).addTo(g);
+  ITI.ord.forEach((p,i) => L.marker([p.lat, p.lng], {icon:L.divIcon({className:'', html:`<div style="width:24px;height:24px;border-radius:50%;background:#2f5f8a;color:#fff;font:700 12px/24px Inter,sans-serif;text-align:center;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)">${i+1}</div>`, iconSize:[24,24]})}).addTo(g));
+  g.addTo(CARTE); window._itiCouche = g;
+  CARTE.fitBounds(pts.map(p => [p.lat, p.lng]), {padding:[30,30], maxZoom:16});
+}
+function itiPartager(){
+  if (!ITI) return;
+  const msg = `Itinéraire de livraison du ${dFr(today())} (${ITI.ord.length} arrêts) :\n${ITI.ord.map((p,i) => `${i+1}. ${p.nom}`).join('\n')}\n\n${(window._itiLiens||[]).map((u,i,a) => (a.length > 1 ? `Partie ${i+1} : ` : '') + u).join('\n')}`;
+  openExt(`https://wa.me/?text=${encodeURIComponent(msg)}`);
+}
+
 /* ---------- ESPACE CLIENT EN LIGNE (V3.1) ----------
    Le lien porte la situation du client à l'heure de l'envoi (solde, 12 dernières opérations) dans la partie après « # » :
    rien n'est lu dans Firebase par le client, les règles ne changent pas. Le client y commande et paie par Wave. */
