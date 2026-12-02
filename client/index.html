@@ -47,7 +47,7 @@ input,textarea{width:100%;padding:12px;border:1px solid var(--line);border-radiu
 <script>
 (function(){
   /* Nom, numéro et lien Wave officiels écrits ici : un lien falsifié ne peut pas les remplacer. */
-  var ENTREPRISE = "MOAYÉ'S INDUSTRIE", TEL_OFFICIEL = '0101050608', WAVE_LIEN = '';
+  var ENTREPRISE = "MOAYÉ'S INDUSTRIE", TEL_OFFICIEL = '0101050608', WAVE_LIEN = 'https://pay.wave.com/m/M_ci_oQhdnMeKL_RH/c/ci/';
   var esc = function(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); };
   var F = function(n){ return Math.round(+n || 0).toLocaleString('fr-FR').replace(/[   ]/g, ' ') + ' F'; };
   var dFr = function(d){ return /^\d{4}-\d{2}-\d{2}/.test(d || '') ? d.slice(0, 10).split('-').reverse().join('/') : ''; };
