@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#173f2f">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; frame-ancestors 'none'">
+<title>Mon compte client — MOAYÉ'S INDUSTRIE</title>
+<link rel="icon" href="../icons/icon-192.png">
+<style>
+:root{--g9:#173f2f;--g7:#24624a;--g1:#e3efe8;--ocre:#c8862a;--ocre1:#f7ead4;--ink:#18261f;--muted:#5d6d64;--line:#dde5dd;--bg:#eef2ed;--red:#b3402e;--red1:#f7e1dc;--wave:#1dc8ff}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+.top{background:var(--g9);color:#fff;padding:22px 20px 74px;text-align:center}
+.top img{width:76px;height:76px;object-fit:contain;background:#fff;border-radius:50%;padding:5px;margin-bottom:8px}
+.top h1{font:700 20px/1.25 Georgia,serif}.top p{opacity:.85;font-size:14px}
+main{max-width:520px;margin:-56px auto 0;padding:0 16px 40px}
+.card{background:#fff;border-radius:18px;padding:20px;box-shadow:0 1px 2px rgba(23,63,47,.06),0 6px 20px rgba(23,63,47,.08);margin-bottom:14px}
+h2{font-size:18px;margin-bottom:10px}
+.hi{color:var(--muted);font-size:15px}
+.solde{font:800 34px/1.15 system-ui,sans-serif;margin:6px 0 4px}
+.solde.du{color:var(--red)}.solde.ok{color:var(--g7)}
+.asof{color:var(--muted);font-size:13px}
+.btns{display:grid;gap:10px;margin-top:16px}
+.btn{display:flex;align-items:center;justify-content:center;text-align:center;padding:10px 14px;gap:8px;min-height:52px;border-radius:14px;font-weight:700;font-size:16px;text-decoration:none;border:1px solid var(--line);color:var(--ink);background:#fff;cursor:pointer;width:100%;font-family:inherit}
+.btn.p{background:#1f8f4e;border-color:#1f8f4e;color:#fff}
+.btn.w{background:var(--wave);border-color:var(--wave);color:#04293a}
+.qty{display:flex;align-items:center;justify-content:center;gap:16px;margin:10px 0}
+.qty button{width:52px;height:52px;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:26px;cursor:pointer}
+.qty output{font:800 34px system-ui;min-width:70px;text-align:center}
+label{display:block;font-size:14px;color:var(--muted);margin:10px 0 4px}
+input,textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;font:inherit;background:#fff}
+.tot{text-align:center;color:var(--muted);margin-top:6px}
+.op{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.op:last-child{border-bottom:0}.op .d{color:var(--muted);font-size:13px}.op .m{font-weight:700;text-align:right;white-space:nowrap}
+.op .m small{display:block;font-weight:400;color:var(--muted);font-size:12px}
+.in{color:var(--g7)}.pill{display:inline-block;font-size:12px;padding:2px 8px;border-radius:10px;background:var(--g1);color:var(--g7)}
+.pill.cr{background:var(--red1);color:var(--red)}
+.small{font-size:13px;color:var(--muted);text-align:center;margin-top:14px}
+.note{background:var(--ocre1);color:#7a4f12;border-radius:12px;padding:10px 12px;font-size:14px;margin-top:12px}
+</style>
+</head>
+<body>
+<div class="top"><img src="../logo.png" alt="" onerror="this.remove()"><h1 id="ent">MOAYÉ'S INDUSTRIE</h1><p>Mon compte client</p></div>
+<main id="app"></main>
+<script>
+(function(){
+  /* Nom, numéro et lien Wave officiels écrits ici : un lien falsifié ne peut pas les remplacer. */
+  var ENTREPRISE = "MOAYÉ'S INDUSTRIE", TEL_OFFICIEL = '0101050608', WAVE_LIEN = '';
+  var esc = function(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); };
+  var F = function(n){ return Math.round(+n || 0).toLocaleString('fr-FR').replace(/[   ]/g, ' ') + ' F'; };
+  var dFr = function(d){ return /^\d{4}-\d{2}-\d{2}/.test(d || '') ? d.slice(0, 10).split('-').reverse().join('/') : ''; };
+  var waNum = function(t){ var d = String(t || '').replace(/\D/g, ''); if (d.indexOf('00') === 0) d = d.slice(2); if (d.length === 10) d = '225' + d; return d; };
+  var tel = waNum(TEL_OFFICIEL), app = document.getElementById('app'), P = null;
+  try {
+    var h = location.hash.replace(/^#/, '').replace(/-/g, '+').replace(/_/g, '/'); while (h.length % 4) h += '=';
+    var bin = atob(h), bytes = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    P = JSON.parse(new TextDecoder().decode(bytes)); if (!P || typeof P !== 'object' || !P.n) P = null;
+  } catch(e){ P = null; }
+  if (!P){ app.innerHTML = '<div class="card"><h2>Lien incomplet</h2><p class="hi">Ouvrez le dernier lien reçu de ' + esc(ENTREPRISE) + ' sur WhatsApp.</p>' + (tel ? '<div class="btns"><a class="btn p" href="https://wa.me/' + tel + '">Écrire sur WhatsApp</a></div>' : '') + '</div>'; return; }
+  document.title = 'Compte de ' + P.n + ' — ' + ENTREPRISE;
+  var s = +P.s || 0, prix = +P.pr || 500, H = Array.isArray(P.h) ? P.h : [];
+  var asof = String(P.a || ''), asofTxt = dFr(asof) + (asof.length > 10 ? ' à ' + asof.slice(11, 16).replace(':', 'h') : '');
+  var wa = function(msg){ return 'https://wa.me/' + tel + '?text=' + encodeURIComponent(msg); };
+  var demain = (function(){ var d = new Date(); d.setDate(d.getDate() + 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); })();
+  app.innerHTML =
+    '<div class="card"><div class="hi">Bonjour <b>' + esc(P.n) + '</b></div>' +
+      (s > 0 ? '<div class="solde du">' + F(s) + '</div><div>reste à régler sur votre compte</div>'
+        : s < 0 ? '<div class="solde ok">' + F(-s) + '</div><div>d\'avance en votre faveur</div>'
+        : '<div class="solde ok">Compte soldé</div><div>Merci pour votre fidélité</div>') +
+      '<div class="asof">Situation au ' + esc(asofTxt) + '. Les paiements faits après cette heure n\'apparaissent pas encore.</div>' +
+      '<div class="btns">' +
+        (s > 0 && WAVE_LIEN ? '<a class="btn w" id="wave" href="' + esc(WAVE_LIEN) + '">Payer ' + F(s) + ' avec Wave</a>' : '') +
+        (s > 0 && tel ? '<a class="btn" id="paye" href="' + wa('Bonjour ' + ENTREPRISE + ', c\'est ' + P.n + '. Je viens de payer ' + F(s).replace(/ /g, ' ') + (WAVE_LIEN ? ' par Wave' : '') + ' pour mon compte client. Merci de valider.') + '">J\'ai payé : prévenir ' + esc(ENTREPRISE) + '</a>' : '') +
+      '</div>' +
+      (s > 0 && WAVE_LIEN ? '<div class="note">Dans Wave, saisissez le montant : <b>' + F(s) + '</b>.</div>' : '') +
+    '</div>' +
+    '<div class="card"><h2>Commander de l\'attiéké</h2>' +
+      '<div class="qty"><button type="button" id="moins" aria-label="Un pot de moins">−</button><output id="q">10</output><button type="button" id="plus" aria-label="Un pot de plus">+</button></div>' +
+      '<div class="tot" id="tot"></div>' +
+      '<label for="dl">Livraison souhaitée le</label><input type="date" id="dl" value="' + demain + '">' +
+      '<label for="nt">Précision (heure, lieu…)</label><input id="nt" maxlength="160" placeholder="Ex. avant 10 h, au restaurant">' +
+      '<div class="btns"><a class="btn p" id="cmd" href="#">Envoyer la commande sur WhatsApp</a>' + (tel ? '<a class="btn" href="tel:+' + tel + '">Appeler</a>' : '') + '</div></div>' +
+    (H.length ? '<div class="card"><h2>Mes dernières opérations</h2>' + H.slice().reverse().map(function(o){
+        var d = o[0], t = o[1], q = +o[2] || 0, m = +o[3] || 0, p = +o[4] || 0, b = +o[5] || 0;
+        return t === 'v'
+          ? '<div class="op"><div><b>Livraison · ' + q + ' pot' + (q > 1 ? 's' : '') + '</b><div class="d">' + dFr(d) + ' · ' + (p >= m ? '<span class="pill">payé</span>' : p > 0 ? '<span class="pill cr">' + F(p) + ' payés</span>' : '<span class="pill cr">à crédit</span>') + '</div></div><div class="m">' + F(m) + '<small>solde ' + F(b) + '</small></div></div>'
+          : '<div class="op"><div><b class="in">Paiement reçu</b><div class="d">' + dFr(d) + '</div></div><div class="m in">− ' + F(m) + '<small>solde ' + F(b) + '</small></div></div>';
+      }).join('') + '</div>' : '') +
+    '<p class="small">Espace client ' + esc(ENTREPRISE) + '. Ce lien est personnel : ne le transférez pas.</p>';
+  var q = 10, out = document.getElementById('q'), tot = document.getElementById('tot');
+  var maj = function(){ out.textContent = q; tot.textContent = 'Total estimé : ' + F(q * prix) + ' (' + F(prix) + ' le pot)'; };
+  document.getElementById('moins').onclick = function(){ q = Math.max(1, q - 1); maj(); };
+  document.getElementById('plus').onclick = function(){ q = Math.min(999, q + 1); maj(); };
+  document.getElementById('cmd').onclick = function(e){
+    e.preventDefault(); if (!tel) return;
+    var dl = document.getElementById('dl').value, nt = document.getElementById('nt').value.trim();
+    location.href = wa('Bonjour ' + ENTREPRISE + ', c\'est ' + P.n + '.\nCommande : ' + q + ' pot' + (q > 1 ? 's' : '') + ' d\'attiéké' + (dl ? ' pour le ' + dFr(dl) : '') + '.' + (nt ? '\nPrécision : ' + nt : '') + '\nTotal estimé : ' + F(q * prix).replace(/ /g, ' ') + '.\nMerci de confirmer.');
+  };
+  maj();
+})();
+</script>
+</body>
+</html>
