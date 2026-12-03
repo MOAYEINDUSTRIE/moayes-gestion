@@ -41,8 +41,260 @@
         }
       },
       "v2_data": {
-        ".read": "(auth != null && auth.provider == 'password' && auth.token.email == 'moayepos@gmail.com') || (auth != null && auth.provider == 'password' && root.child('moayes/v2_comptes/'+auth.uid+'/actif').val() === true)",
-        ".write": "(auth != null && auth.provider == 'password' && auth.token.email == 'moayepos@gmail.com') || (auth != null && auth.provider == 'password' && root.child('moayes/v2_comptes/'+auth.uid+'/actif').val() === true)"
+        ".read": "(auth != null && auth.provider == 'password' && auth.token.email == 'moayepos@gmail.com') || (auth != null && auth.provider == 'password' && root.child('moayes/v2_comptes/'+auth.uid+'/actif').val() === true && (root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'directrice' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'comptable'))",
+        ".write": "(auth != null && auth.provider == 'password' && auth.token.email == 'moayepos@gmail.com') || (auth != null && auth.provider == 'password' && root.child('moayes/v2_comptes/'+auth.uid+'/actif').val() === true && (root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'directrice'))"
+      },
+      "v3": {
+        "meta": {
+          "g": {
+            ".read": "(auth != null && auth.provider == 'password' && auth.token.email == 'moayepos@gmail.com') || (auth != null && auth.provider == 'password' && root.child('moayes/v2_comptes/'+auth.uid+'/actif').val() === true && (root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'directrice' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'vendeur' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'comptable' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'producteur'))",
+            ".write": "(auth != null && auth.provider == 'password' && auth.token.email == 'moayepos@gmail.com') || (auth != null && auth.provider == 'password' && root.child('moayes/v2_comptes/'+auth.uid+'/actif').val() === true && (root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'directrice'))",
+            ".validate": "newData.hasChildren(['t','d']) && newData.child('t').isNumber()",
+            "d": {
+              "$k": {
+                ".validate": "!$k.matches(/^(ventes|reglements|clients|production|achats|charges|fournisseurs|rh|rhHistorique|stockAjust|archives|commandes|controlesCaisse|paiementsFourn|annulations|audit|_lastSaved|_pinsV2|_pinsT|_del|_v3|_v2|_metaT|stock)$/)"
+              }
+            }
+          },
+          "pins": {
+            ".read": "(auth != null && auth.provider == 'password' && auth.token.email == 'moayepos@gmail.com') || (auth != null && auth.provider == 'password' && root.child('moayes/v2_comptes/'+auth.uid+'/actif').val() === true && (root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'directrice' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'vendeur' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'comptable' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'producteur'))",
+            ".write": "(auth != null && auth.provider == 'password' && auth.token.email == 'moayepos@gmail.com')",
+            ".validate": "newData.hasChild('v')"
+          },
+          "$autre": {
+            ".validate": false
+          }
+        },
+        "c": {
+          "ventes": {
+            ".read": "(auth != null && auth.provider == 'password' && auth.token.email == 'moayepos@gmail.com') || (auth != null && auth.provider == 'password' && root.child('moayes/v2_comptes/'+auth.uid+'/actif').val() === true && (root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'vendeur' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'producteur' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'comptable' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'directrice'))",
+            "$id": {
+              ".write": "(auth != null && auth.provider == 'password' && auth.token.email == 'moayepos@gmail.com') || (auth != null && auth.provider == 'password' && root.child('moayes/v2_comptes/'+auth.uid+'/actif').val() === true && (root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'vendeur' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'producteur' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'directrice'))",
+              ".validate": "newData.child('_id').val() === $id && newData.child('_u').isNumber() && newData.child('date').isString() && newData.child('qty').isNumber() && newData.child('_u').val() <= now + 600000"
+            }
+          },
+          "reglements": {
+            ".read": "(auth != null && auth.provider == 'password' && auth.token.email == 'moayepos@gmail.com') || (auth != null && auth.provider == 'password' && root.child('moayes/v2_comptes/'+auth.uid+'/actif').val() === true && (root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'vendeur' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'comptable' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'directrice'))",
+            "$id": {
+              ".write": "(auth != null && auth.provider == 'password' && auth.token.email == 'moayepos@gmail.com') || (auth != null && auth.provider == 'password' && root.child('moayes/v2_comptes/'+auth.uid+'/actif').val() === true && (root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'vendeur' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'comptable' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'directrice'))",
+              ".validate": "newData.child('_id').val() === $id && newData.child('_u').isNumber() && newData.child('date').isString() && newData.child('montant').isNumber() && newData.child('_u').val() <= now + 600000"
+            }
+          },
+          "clients": {
+            ".read": "(auth != null && auth.provider == 'password' && auth.token.email == 'moayepos@gmail.com') || (auth != null && auth.provider == 'password' && root.child('moayes/v2_comptes/'+auth.uid+'/actif').val() === true && (root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'vendeur' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'comptable' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'directrice'))",
+            "$id": {
+              ".write": "(auth != null && auth.provider == 'password' && auth.token.email == 'moayepos@gmail.com') || (auth != null && auth.provider == 'password' && root.child('moayes/v2_comptes/'+auth.uid+'/actif').val() === true && (root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'vendeur' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'directrice'))",
+              ".validate": "newData.child('_id').val() === $id && newData.child('_u').isNumber() && newData.child('id').isString() && newData.child('nom').isString() && newData.child('_u').val() <= now + 600000"
+            }
+          },
+          "production": {
+            ".read": "(auth != null && auth.provider == 'password' && auth.token.email == 'moayepos@gmail.com') || (auth != null && auth.provider == 'password' && root.child('moayes/v2_comptes/'+auth.uid+'/actif').val() === true && (root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'vendeur' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'producteur' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'comptable' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'directrice'))",
+            "$id": {
+              ".write": "(auth != null && auth.provider == 'password' && auth.token.email == 'moayepos@gmail.com') || (auth != null && auth.provider == 'password' && root.child('moayes/v2_comptes/'+auth.uid+'/actif').val() === true && (root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'vendeur' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'producteur' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'directrice'))",
+              ".validate": "newData.child('_id').val() === $id && newData.child('_u').isNumber() && newData.child('_u').val() <= now + 600000"
+            }
+          },
+          "achats": {
+            ".read": "(auth != null && auth.provider == 'password' && auth.token.email == 'moayepos@gmail.com') || (auth != null && auth.provider == 'password' && root.child('moayes/v2_comptes/'+auth.uid+'/actif').val() === true && (root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'vendeur' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'producteur' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'comptable' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'directrice'))",
+            "$id": {
+              ".write": "(auth != null && auth.provider == 'password' && auth.token.email == 'moayepos@gmail.com') || (auth != null && auth.provider == 'password' && root.child('moayes/v2_comptes/'+auth.uid+'/actif').val() === true && (root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'vendeur' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'producteur' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'directrice'))",
+              ".validate": "newData.child('_id').val() === $id && newData.child('_u').isNumber() && newData.child('_u').val() <= now + 600000"
+            }
+          },
+          "charges": {
+            ".read": "(auth != null && auth.provider == 'password' && auth.token.email == 'moayepos@gmail.com') || (auth != null && auth.provider == 'password' && root.child('moayes/v2_comptes/'+auth.uid+'/actif').val() === true && (root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'comptable' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'directrice'))",
+            "$id": {
+              ".write": "(auth != null && auth.provider == 'password' && auth.token.email == 'moayepos@gmail.com') || (auth != null && auth.provider == 'password' && root.child('moayes/v2_comptes/'+auth.uid+'/actif').val() === true && (root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'comptable' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'directrice'))",
+              ".validate": "newData.child('_id').val() === $id && newData.child('_u').isNumber() && newData.child('date').isString() && newData.child('montant').isNumber() && newData.child('_u').val() <= now + 600000"
+            }
+          },
+          "fournisseurs": {
+            ".read": "(auth != null && auth.provider == 'password' && auth.token.email == 'moayepos@gmail.com') || (auth != null && auth.provider == 'password' && root.child('moayes/v2_comptes/'+auth.uid+'/actif').val() === true && (root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'producteur' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'comptable' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'directrice'))",
+            "$id": {
+              ".write": "(auth != null && auth.provider == 'password' && auth.token.email == 'moayepos@gmail.com') || (auth != null && auth.provider == 'password' && root.child('moayes/v2_comptes/'+auth.uid+'/actif').val() === true && (root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'producteur' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'directrice'))",
+              ".validate": "newData.child('_id').val() === $id && newData.child('_u').isNumber() && newData.child('_u').val() <= now + 600000"
+            }
+          },
+          "rh": {
+            ".read": "(auth != null && auth.provider == 'password' && auth.token.email == 'moayepos@gmail.com') || (auth != null && auth.provider == 'password' && root.child('moayes/v2_comptes/'+auth.uid+'/actif').val() === true && (root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'comptable' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'directrice'))",
+            "$id": {
+              ".write": "(auth != null && auth.provider == 'password' && auth.token.email == 'moayepos@gmail.com') || (auth != null && auth.provider == 'password' && root.child('moayes/v2_comptes/'+auth.uid+'/actif').val() === true && (root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'directrice'))",
+              ".validate": "newData.child('_id').val() === $id && newData.child('_u').isNumber() && newData.child('_u').val() <= now + 600000"
+            }
+          },
+          "rhHistorique": {
+            ".read": "(auth != null && auth.provider == 'password' && auth.token.email == 'moayepos@gmail.com') || (auth != null && auth.provider == 'password' && root.child('moayes/v2_comptes/'+auth.uid+'/actif').val() === true && (root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'comptable' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'directrice'))",
+            "$id": {
+              ".write": "(auth != null && auth.provider == 'password' && auth.token.email == 'moayepos@gmail.com') || (auth != null && auth.provider == 'password' && root.child('moayes/v2_comptes/'+auth.uid+'/actif').val() === true && (root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'directrice'))",
+              ".validate": "newData.child('_id').val() === $id && newData.child('_u').isNumber() && newData.child('_u').val() <= now + 600000"
+            }
+          },
+          "stockAjust": {
+            ".read": "(auth != null && auth.provider == 'password' && auth.token.email == 'moayepos@gmail.com') || (auth != null && auth.provider == 'password' && root.child('moayes/v2_comptes/'+auth.uid+'/actif').val() === true && (root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'vendeur' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'producteur' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'comptable' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'directrice'))",
+            "$id": {
+              ".write": "(auth != null && auth.provider == 'password' && auth.token.email == 'moayepos@gmail.com') || (auth != null && auth.provider == 'password' && root.child('moayes/v2_comptes/'+auth.uid+'/actif').val() === true && (root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'vendeur' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'producteur' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'directrice'))",
+              ".validate": "newData.child('_id').val() === $id && newData.child('_u').isNumber() && newData.child('_u').val() <= now + 600000"
+            }
+          },
+          "archives": {
+            ".read": "(auth != null && auth.provider == 'password' && auth.token.email == 'moayepos@gmail.com') || (auth != null && auth.provider == 'password' && root.child('moayes/v2_comptes/'+auth.uid+'/actif').val() === true && (root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'vendeur' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'producteur' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'comptable' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'directrice'))",
+            "$id": {
+              ".write": "(auth != null && auth.provider == 'password' && auth.token.email == 'moayepos@gmail.com') || (auth != null && auth.provider == 'password' && root.child('moayes/v2_comptes/'+auth.uid+'/actif').val() === true && (root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'directrice')) || (((auth != null && auth.provider == 'password' && root.child('moayes/v2_comptes/'+auth.uid+'/actif').val() === true && (root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'vendeur' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'producteur' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'comptable'))) && !data.exists() && newData.exists())",
+              ".validate": "newData.child('_id').val() === $id && newData.child('_u').isNumber() && newData.child('collection').isString() && newData.child('_u').val() <= now + 600000"
+            }
+          },
+          "commandes": {
+            ".read": "(auth != null && auth.provider == 'password' && auth.token.email == 'moayepos@gmail.com') || (auth != null && auth.provider == 'password' && root.child('moayes/v2_comptes/'+auth.uid+'/actif').val() === true && (root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'vendeur' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'comptable' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'directrice'))",
+            "$id": {
+              ".write": "(auth != null && auth.provider == 'password' && auth.token.email == 'moayepos@gmail.com') || (auth != null && auth.provider == 'password' && root.child('moayes/v2_comptes/'+auth.uid+'/actif').val() === true && (root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'vendeur' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'directrice'))",
+              ".validate": "newData.child('_id').val() === $id && newData.child('_u').isNumber() && newData.child('_u').val() <= now + 600000"
+            }
+          },
+          "controlesCaisse": {
+            ".read": "(auth != null && auth.provider == 'password' && auth.token.email == 'moayepos@gmail.com') || (auth != null && auth.provider == 'password' && root.child('moayes/v2_comptes/'+auth.uid+'/actif').val() === true && (root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'comptable' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'directrice'))",
+            "$id": {
+              ".write": "(auth != null && auth.provider == 'password' && auth.token.email == 'moayepos@gmail.com') || (auth != null && auth.provider == 'password' && root.child('moayes/v2_comptes/'+auth.uid+'/actif').val() === true && (root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'comptable' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'directrice'))",
+              ".validate": "newData.child('_id').val() === $id && newData.child('_u').isNumber() && newData.child('_u').val() <= now + 600000"
+            }
+          },
+          "paiementsFourn": {
+            ".read": "(auth != null && auth.provider == 'password' && auth.token.email == 'moayepos@gmail.com') || (auth != null && auth.provider == 'password' && root.child('moayes/v2_comptes/'+auth.uid+'/actif').val() === true && (root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'producteur' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'comptable' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'directrice'))",
+            "$id": {
+              ".write": "(auth != null && auth.provider == 'password' && auth.token.email == 'moayepos@gmail.com') || (auth != null && auth.provider == 'password' && root.child('moayes/v2_comptes/'+auth.uid+'/actif').val() === true && (root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'producteur' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'comptable' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'directrice'))",
+              ".validate": "newData.child('_id').val() === $id && newData.child('_u').isNumber() && newData.child('_u').val() <= now + 600000"
+            }
+          },
+          "annulations": {
+            ".read": "(auth != null && auth.provider == 'password' && auth.token.email == 'moayepos@gmail.com') || (auth != null && auth.provider == 'password' && root.child('moayes/v2_comptes/'+auth.uid+'/actif').val() === true && (root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'comptable' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'directrice'))",
+            "$id": {
+              ".write": "(auth != null && auth.provider == 'password' && auth.token.email == 'moayepos@gmail.com') || (auth != null && auth.provider == 'password' && root.child('moayes/v2_comptes/'+auth.uid+'/actif').val() === true && (root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'comptable' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'directrice'))",
+              ".validate": "newData.child('_id').val() === $id && newData.child('_u').isNumber() && newData.child('_u').val() <= now + 600000"
+            }
+          },
+          "$autre": {
+            ".validate": false
+          }
+        },
+        "del": {
+          "ventes": {
+            ".read": "(auth != null && auth.provider == 'password' && auth.token.email == 'moayepos@gmail.com') || (auth != null && auth.provider == 'password' && root.child('moayes/v2_comptes/'+auth.uid+'/actif').val() === true && (root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'vendeur' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'producteur' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'comptable' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'directrice'))",
+            "$id": {
+              ".write": "(auth != null && auth.provider == 'password' && auth.token.email == 'moayepos@gmail.com') || (auth != null && auth.provider == 'password' && root.child('moayes/v2_comptes/'+auth.uid+'/actif').val() === true && (root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'vendeur' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'producteur' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'directrice'))",
+              ".validate": "newData.isNumber() && newData.val() <= now + 600000"
+            }
+          },
+          "reglements": {
+            ".read": "(auth != null && auth.provider == 'password' && auth.token.email == 'moayepos@gmail.com') || (auth != null && auth.provider == 'password' && root.child('moayes/v2_comptes/'+auth.uid+'/actif').val() === true && (root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'vendeur' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'comptable' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'directrice'))",
+            "$id": {
+              ".write": "(auth != null && auth.provider == 'password' && auth.token.email == 'moayepos@gmail.com') || (auth != null && auth.provider == 'password' && root.child('moayes/v2_comptes/'+auth.uid+'/actif').val() === true && (root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'vendeur' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'comptable' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'directrice'))",
+              ".validate": "newData.isNumber() && newData.val() <= now + 600000"
+            }
+          },
+          "clients": {
+            ".read": "(auth != null && auth.provider == 'password' && auth.token.email == 'moayepos@gmail.com') || (auth != null && auth.provider == 'password' && root.child('moayes/v2_comptes/'+auth.uid+'/actif').val() === true && (root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'vendeur' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'comptable' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'directrice'))",
+            "$id": {
+              ".write": "(auth != null && auth.provider == 'password' && auth.token.email == 'moayepos@gmail.com') || (auth != null && auth.provider == 'password' && root.child('moayes/v2_comptes/'+auth.uid+'/actif').val() === true && (root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'vendeur' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'directrice'))",
+              ".validate": "newData.isNumber() && newData.val() <= now + 600000"
+            }
+          },
+          "production": {
+            ".read": "(auth != null && auth.provider == 'password' && auth.token.email == 'moayepos@gmail.com') || (auth != null && auth.provider == 'password' && root.child('moayes/v2_comptes/'+auth.uid+'/actif').val() === true && (root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'vendeur' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'producteur' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'comptable' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'directrice'))",
+            "$id": {
+              ".write": "(auth != null && auth.provider == 'password' && auth.token.email == 'moayepos@gmail.com') || (auth != null && auth.provider == 'password' && root.child('moayes/v2_comptes/'+auth.uid+'/actif').val() === true && (root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'vendeur' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'producteur' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'directrice'))",
+              ".validate": "newData.isNumber() && newData.val() <= now + 600000"
+            }
+          },
+          "achats": {
+            ".read": "(auth != null && auth.provider == 'password' && auth.token.email == 'moayepos@gmail.com') || (auth != null && auth.provider == 'password' && root.child('moayes/v2_comptes/'+auth.uid+'/actif').val() === true && (root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'vendeur' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'producteur' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'comptable' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'directrice'))",
+            "$id": {
+              ".write": "(auth != null && auth.provider == 'password' && auth.token.email == 'moayepos@gmail.com') || (auth != null && auth.provider == 'password' && root.child('moayes/v2_comptes/'+auth.uid+'/actif').val() === true && (root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'vendeur' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'producteur' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'directrice'))",
+              ".validate": "newData.isNumber() && newData.val() <= now + 600000"
+            }
+          },
+          "charges": {
+            ".read": "(auth != null && auth.provider == 'password' && auth.token.email == 'moayepos@gmail.com') || (auth != null && auth.provider == 'password' && root.child('moayes/v2_comptes/'+auth.uid+'/actif').val() === true && (root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'comptable' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'directrice'))",
+            "$id": {
+              ".write": "(auth != null && auth.provider == 'password' && auth.token.email == 'moayepos@gmail.com') || (auth != null && auth.provider == 'password' && root.child('moayes/v2_comptes/'+auth.uid+'/actif').val() === true && (root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'comptable' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'directrice'))",
+              ".validate": "newData.isNumber() && newData.val() <= now + 600000"
+            }
+          },
+          "fournisseurs": {
+            ".read": "(auth != null && auth.provider == 'password' && auth.token.email == 'moayepos@gmail.com') || (auth != null && auth.provider == 'password' && root.child('moayes/v2_comptes/'+auth.uid+'/actif').val() === true && (root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'producteur' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'comptable' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'directrice'))",
+            "$id": {
+              ".write": "(auth != null && auth.provider == 'password' && auth.token.email == 'moayepos@gmail.com') || (auth != null && auth.provider == 'password' && root.child('moayes/v2_comptes/'+auth.uid+'/actif').val() === true && (root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'producteur' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'directrice'))",
+              ".validate": "newData.isNumber() && newData.val() <= now + 600000"
+            }
+          },
+          "rh": {
+            ".read": "(auth != null && auth.provider == 'password' && auth.token.email == 'moayepos@gmail.com') || (auth != null && auth.provider == 'password' && root.child('moayes/v2_comptes/'+auth.uid+'/actif').val() === true && (root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'comptable' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'directrice'))",
+            "$id": {
+              ".write": "(auth != null && auth.provider == 'password' && auth.token.email == 'moayepos@gmail.com') || (auth != null && auth.provider == 'password' && root.child('moayes/v2_comptes/'+auth.uid+'/actif').val() === true && (root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'directrice'))",
+              ".validate": "newData.isNumber() && newData.val() <= now + 600000"
+            }
+          },
+          "rhHistorique": {
+            ".read": "(auth != null && auth.provider == 'password' && auth.token.email == 'moayepos@gmail.com') || (auth != null && auth.provider == 'password' && root.child('moayes/v2_comptes/'+auth.uid+'/actif').val() === true && (root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'comptable' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'directrice'))",
+            "$id": {
+              ".write": "(auth != null && auth.provider == 'password' && auth.token.email == 'moayepos@gmail.com') || (auth != null && auth.provider == 'password' && root.child('moayes/v2_comptes/'+auth.uid+'/actif').val() === true && (root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'directrice'))",
+              ".validate": "newData.isNumber() && newData.val() <= now + 600000"
+            }
+          },
+          "stockAjust": {
+            ".read": "(auth != null && auth.provider == 'password' && auth.token.email == 'moayepos@gmail.com') || (auth != null && auth.provider == 'password' && root.child('moayes/v2_comptes/'+auth.uid+'/actif').val() === true && (root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'vendeur' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'producteur' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'comptable' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'directrice'))",
+            "$id": {
+              ".write": "(auth != null && auth.provider == 'password' && auth.token.email == 'moayepos@gmail.com') || (auth != null && auth.provider == 'password' && root.child('moayes/v2_comptes/'+auth.uid+'/actif').val() === true && (root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'vendeur' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'producteur' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'directrice'))",
+              ".validate": "newData.isNumber() && newData.val() <= now + 600000"
+            }
+          },
+          "archives": {
+            ".read": "(auth != null && auth.provider == 'password' && auth.token.email == 'moayepos@gmail.com') || (auth != null && auth.provider == 'password' && root.child('moayes/v2_comptes/'+auth.uid+'/actif').val() === true && (root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'vendeur' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'producteur' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'comptable' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'directrice'))",
+            "$id": {
+              ".write": "(auth != null && auth.provider == 'password' && auth.token.email == 'moayepos@gmail.com') || (auth != null && auth.provider == 'password' && root.child('moayes/v2_comptes/'+auth.uid+'/actif').val() === true && (root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'directrice'))",
+              ".validate": "newData.isNumber() && newData.val() <= now + 600000"
+            }
+          },
+          "commandes": {
+            ".read": "(auth != null && auth.provider == 'password' && auth.token.email == 'moayepos@gmail.com') || (auth != null && auth.provider == 'password' && root.child('moayes/v2_comptes/'+auth.uid+'/actif').val() === true && (root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'vendeur' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'comptable' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'directrice'))",
+            "$id": {
+              ".write": "(auth != null && auth.provider == 'password' && auth.token.email == 'moayepos@gmail.com') || (auth != null && auth.provider == 'password' && root.child('moayes/v2_comptes/'+auth.uid+'/actif').val() === true && (root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'vendeur' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'directrice'))",
+              ".validate": "newData.isNumber() && newData.val() <= now + 600000"
+            }
+          },
+          "controlesCaisse": {
+            ".read": "(auth != null && auth.provider == 'password' && auth.token.email == 'moayepos@gmail.com') || (auth != null && auth.provider == 'password' && root.child('moayes/v2_comptes/'+auth.uid+'/actif').val() === true && (root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'comptable' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'directrice'))",
+            "$id": {
+              ".write": "(auth != null && auth.provider == 'password' && auth.token.email == 'moayepos@gmail.com') || (auth != null && auth.provider == 'password' && root.child('moayes/v2_comptes/'+auth.uid+'/actif').val() === true && (root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'comptable' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'directrice'))",
+              ".validate": "newData.isNumber() && newData.val() <= now + 600000"
+            }
+          },
+          "paiementsFourn": {
+            ".read": "(auth != null && auth.provider == 'password' && auth.token.email == 'moayepos@gmail.com') || (auth != null && auth.provider == 'password' && root.child('moayes/v2_comptes/'+auth.uid+'/actif').val() === true && (root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'producteur' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'comptable' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'directrice'))",
+            "$id": {
+              ".write": "(auth != null && auth.provider == 'password' && auth.token.email == 'moayepos@gmail.com') || (auth != null && auth.provider == 'password' && root.child('moayes/v2_comptes/'+auth.uid+'/actif').val() === true && (root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'producteur' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'comptable' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'directrice'))",
+              ".validate": "newData.isNumber() && newData.val() <= now + 600000"
+            }
+          },
+          "annulations": {
+            ".read": "(auth != null && auth.provider == 'password' && auth.token.email == 'moayepos@gmail.com') || (auth != null && auth.provider == 'password' && root.child('moayes/v2_comptes/'+auth.uid+'/actif').val() === true && (root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'comptable' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'directrice'))",
+            "$id": {
+              ".write": "(auth != null && auth.provider == 'password' && auth.token.email == 'moayepos@gmail.com') || (auth != null && auth.provider == 'password' && root.child('moayes/v2_comptes/'+auth.uid+'/actif').val() === true && (root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'comptable' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'directrice'))",
+              ".validate": "newData.isNumber() && newData.val() <= now + 600000"
+            }
+          },
+          "$autre": {
+            ".validate": false
+          }
+        },
+        "audit": {
+          ".read": "(auth != null && auth.provider == 'password' && auth.token.email == 'moayepos@gmail.com') || (auth != null && auth.provider == 'password' && root.child('moayes/v2_comptes/'+auth.uid+'/actif').val() === true && (root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'directrice' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'comptable'))",
+          "$k": {
+            ".write": "((auth != null && auth.provider == 'password' && auth.token.email == 'moayepos@gmail.com') || (auth != null && auth.provider == 'password' && root.child('moayes/v2_comptes/'+auth.uid+'/actif').val() === true && (root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'directrice' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'vendeur' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'comptable' || root.child('moayes/v2_comptes/'+auth.uid+'/role').val() === 'producteur'))) && !data.exists() && newData.exists()",
+            ".validate": "!data.exists() && newData.hasChildren(['date','module','action']) && newData.child('action').isString() && newData.child('action').val().length <= 300 && (!newData.child('ancien').exists() || newData.child('ancien').val().length <= 20000) && (!newData.child('nouveau').exists() || newData.child('nouveau').val().length <= 20000)"
+          }
+        },
+        "$autre": {
+          ".validate": false
+        }
       },
       "ping": {
         ".read": "(auth != null && auth.provider == 'password' && auth.token.email == 'moayepos@gmail.com') || (auth != null && auth.provider == 'password' && root.child('moayes/v2_comptes/'+auth.uid+'/actif').val() === true)",

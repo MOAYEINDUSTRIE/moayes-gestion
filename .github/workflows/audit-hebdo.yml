@@ -39,7 +39,7 @@ jobs:
         run: |
           B=https://moayes-industrie-default-rtdb.europe-west1.firebasedatabase.app
           ko=0
-          for p in moayes/igc moayes/igc_data moayes/v2_data moayes/data end ""; do
+          for p in moayes/igc moayes/igc_data moayes/v2_data moayes/v3 moayes/v3/meta/pins moayes/data end ""; do
             c=$(curl -s -o /dev/null -w '%{http_code}' "$B/$p.json")
             if [ "$c" = "401" ] || [ "$c" = "403" ]; then echo "✅ /$p : fermé ($c)" >> $GITHUB_STEP_SUMMARY; else echo "❌ /$p : ouvert sans compte ($c)" >> $GITHUB_STEP_SUMMARY; ko=1; fi
           done
