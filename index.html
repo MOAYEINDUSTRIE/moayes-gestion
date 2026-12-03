@@ -266,7 +266,7 @@ label.f{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-b
    charges, ajustements). Aucun solde saisi à la main.
    Format de données identique aux sauvegardes V30.
    ========================================================= */
-const VERSION = 'V3.4';
+const VERSION = 'V3.5';
 const LS_DATA = 'moayes_v2_data', LS_CFG = 'moayes_v2_cfg', LS_PIN = 'moayes_v2_pins', LS_TS = 'moayes_v2_ts';
 const FIREBASE_CONFIG = {
   apiKey:"AIzaSyCFIEAfd7ssJHbUWUYjCCqcgQ5HmUh9XFI", authDomain:"moayes-industrie.firebaseapp.com",
@@ -335,6 +335,7 @@ function sanitize(d){
   d.clients.forEach(c => { if (c && !c.cree && creeLe[c.id]) c.cree = creeLe[c.id]; });
   if (!d.soldeInit && d.soldeInitial) d.soldeInit = d.soldeInitial;
   d.soldeInitial = d.soldeInit;
+  if (typeof v3Ids === 'function') v3Ids(d);   /* V3.5 : identifiant stable de chaque fiche (tiré de son contenu pour les anciennes) */
   return d;
 }
 function load(){
@@ -353,6 +354,7 @@ function save(){
   try { localStorage.setItem(LS_DATA, JSON.stringify(DATA)); localStorage.setItem(LS_TS, String(ts)); }
   catch(e){ toast('⚠️ Mémoire du navigateur pleine — exportez une sauvegarde'); }
   DIRTY = true;
+  if (typeof v3Marquer === 'function') v3Marquer();
   if (CFG.fbAuto){ clearTimeout(pushTimer); pushTimer = setTimeout(() => fbPush(true), 1200); }
   if (CFG.sbOn){ SB.dirty = true; clearTimeout(SB.timer); SB.timer = setTimeout(() => sbPush(true), 2500); }
 }
@@ -1986,6 +1988,10 @@ VIEWS.params = () => {
     <div class="row">${Object.entries(ROLES).map(([k,r]) => `<button class="btn" onclick="changePin('${k}')">Code ${r.name.toLowerCase()}</button>`).join('')}</div>
     <p class="small muted" style="margin-top:8px">Codes de départ : propriétaire 1234 · directrice 1111 · vendeur 0000 · producteur 2222. Changez-les.</p>
     <hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
+    <h3>Sécurité</h3>
+    <p class="small">🔒 Verrouillage automatique sur ce téléphone : <b>${verrouMin() ? 'après ' + verrouMin() + ' min sans activité' : 'désactivé'}</b> <button class="btn sm" onclick="verrouRegler()">Régler</button></p>
+    <p class="small">☁ Synchronisation : ${syncEtatTxt()}</p>
+    <hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
     <h3>Corbeille</h3><p class="small muted">Tout ce qui est supprimé est gardé ici et peut être restauré. ${DATA.archives.length || calc().orphelins.length ? `<br><button class="btn sm d" style="white-space:normal;text-align:left;margin-top:8px;max-width:100%" onclick="nettoyerSupprimes()">Vider la corbeille et annuler les soldes des clients supprimés</button>` : ''}</p>
     <div class="tw" style="max-height:240px;overflow:auto"><table>${DATA.archives.map((a,i)=>({a,i})).reverse().slice(0,60).map(({a,i}) => `<tr><td class="small">${fmtD(a.date)}</td><td class="small"><span class="tag">${esc(a.collection||'?')}</span> ${esc(arcLabel(a))}</td><td class="n"><button class="btn sm" onclick="restaurer(${i})">Restaurer</button></td></tr>`).join('') || '<tr><td class="empty">Corbeille vide</td></tr>'}</table></div>
     <hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
@@ -2302,7 +2308,7 @@ function payInit(){
   if (!USER || !isMgr() || !window.firebase || !firebase.initializeApp) return;
   payScript().then(() => {
     if (!PAYAPP){
-      if (!firebase.apps.some(a => a.name === '[DEFAULT]')) firebase.initializeApp(FIREBASE_CONFIG); // l'application principale reste la première
+      fbInitApp(); // l'application principale reste la première
       PAYAPP = firebase.apps.find(a => a.name === 'paiements') || firebase.initializeApp(PAY_CFG, 'paiements');
       if (location.hostname === '127.0.0.1' && /[?&]emu=1/.test(location.search)){ PAYAPP.auth().useEmulator('http://127.0.0.1:9099', {disableWarnings:true}); PAYAPP.firestore().useEmulator('127.0.0.1', 8080); } // tests uniquement
       PAYAPP.auth().onAuthStateChanged(u => { PAYUSER = u; payEcouter(); if (PAGE === 'params') render(); });
@@ -2697,7 +2703,7 @@ async function fbDiag(){
   if (!await step('Connexion', async () => { await tmo(fbReady(), 25000); return fbCompteTxt() ? 'compte ' + fbCompteTxt() : 'accès provisoire sans compte (identifiant ' + _auth.currentUser.uid.slice(0,8) + '…) — connectez-vous avec le compte de l\'entreprise'; }, 'connectez-vous avec le compte de l\'entreprise (Paramètres → 🔐 Compte).')) { setFb('err', fbShort(FB_ERR)); return; }
   const isPerm = e => /PERMISSION|permission/i.test(String((e && (e.code || e.message)) || ''));
   // test léger : on lit seulement l'horodatage de la dernière synchronisation, pas toutes les données
-  if (!await step('Lecture de ' + CFG.fbPath, async () => { const sn = await tmo(_db.ref(CFG.fbPath + '/_lastSaved').once('value'), 25000); const t = sn.val(); return t ? 'dernière synchronisation le ' + new Date(t).toLocaleString('fr-FR') : 'emplacement vide (normal la première fois)'; },
+  if (!await step('Lecture de ' + (CFG.v3 === false ? CFG.fbPath : V3_BASE), async () => { const sn = await tmo(_db.ref(CFG.v3 === false ? CFG.fbPath + '/_lastSaved' : V3_BASE + '/meta/g/t').once('value'), 25000); const t = sn.val(); return t ? 'dernière synchronisation le ' + new Date(t).toLocaleString('fr-FR') : 'emplacement vide (normal la première fois)'; },
       'voir le résultat ci-dessous.')) {
     if (!isPerm(FB_ERR)){
       L[L.length-1] = [false, `Lecture de ${esc(CFG.fbPath)} — <b>la connexion est trop lente ou coupée</b> (aucune réponse en 25 secondes). Ce n'est <b>pas</b> un problème de règles : rien à changer dans Firebase.<br><b>À faire :</b> passez en Wi-Fi ou rapprochez-vous d'une zone avec du réseau, désactivez l'économiseur de données, puis relancez le diagnostic. Vos saisies restent sur le téléphone et partiront au retour du réseau.`];
@@ -2725,14 +2731,19 @@ async function fbDiag(){
   const root = CFG.fbPath.split('/')[0];
   if (!await step('Écriture (test)', async () => { await tmo(_db.ref(root + '/ping').set({t: Date.now(), by: ROLES[USER].name}), 25000); }, 'étape 2 : les règles doivent autoriser « .write » sur ' + esc(root) + '.')) { setFb('err', fbShort(FB_ERR)); return; }
   L.push([true, '<b>Firebase fonctionne.</b>' + (CFG.fbAuto ? ' Synchronisation automatique active.' : ' Activez la synchronisation automatique dans Paramètres.')]); show();
-  FB_ERR = null; REMOTE_SEEN = false; LISTEN_PATH = ''; if (CFG.fbAuto) fbListen(); setFb('', '☁ En ligne');
+  FB_ERR = null; REMOTE_SEEN = false; LISTEN_PATH = ''; if (typeof v3Off === 'function') v3Off(); if (CFG.fbAuto) fbListen(); setFb('', '☁ En ligne');
+}
+function fbInitApp(){
+  const neuf = !firebase.apps.some(a => a.name === '[DEFAULT]');
+  if (neuf) firebase.initializeApp(FIREBASE_CONFIG);
+  _db = firebase.database(); _auth = firebase.auth();
+  if (neuf && location.hostname === '127.0.0.1' && /[?&]emu=1/.test(location.search)){ _db.useEmulator('127.0.0.1', 9000); _auth.useEmulator('http://127.0.0.1:9099', {disableWarnings:true}); }   // tests uniquement
 }
 function fbReady(){
   return new Promise((ok, ko) => {
     try {
       if (typeof firebase === 'undefined') return ko(new Error('SDK Firebase indisponible (hors ligne ?)'));
-      if (!firebase.apps.some(a => a.name === '[DEFAULT]')) firebase.initializeApp(FIREBASE_CONFIG);
-      _db = firebase.database(); _auth = firebase.auth();
+      fbInitApp();
       fbSession().then(async u => {
         if (u && !u.isAnonymous){ if (!await fbChargerCompte(u)) return ko({code:'compte-inactif'}); return ok(); }
         fbProposerCompte();
@@ -2887,14 +2898,13 @@ async function fbConnexion(){
   if (!e || !pw){ toast('E-mail et mot de passe obligatoires'); return; }
   try {
     if (typeof firebase === 'undefined') throw {code:'network'};
-    if (!firebase.apps.some(a => a.name === '[DEFAULT]')) firebase.initializeApp(FIREBASE_CONFIG);
-    _db = firebase.database(); _auth = firebase.auth();
+    fbInitApp();
     if (LISTEN_PATH) _db.ref(LISTEN_PATH).off();
     await _auth.signInWithEmailAndPassword(e, pw);
     if (!await fbChargerCompte(_auth.currentUser)){ await _auth.signOut(); throw {code:'compte-inactif'}; }
     _fbSessionP = Promise.resolve(_auth.currentUser);
     closeModal(); toast('🔐 Connecté : ' + e);
-    FB_ERR = null; REMOTE_SEEN = false; LISTEN_PATH = ''; if (CFG.fbAuto) fbListen();
+    FB_ERR = null; REMOTE_SEEN = false; LISTEN_PATH = ''; v3Off(); if (CFG.fbAuto) fbListen();
     if (USER) render(); else { refreshPins(); toast('🔐 Connecté : tapez maintenant votre code'); }
   } catch(err){ fbCompte(fbAuthErr(err)); const i = $('#fb_e'); if (i) i.value = e; }
 }
@@ -2904,7 +2914,7 @@ async function fbOubli(){
   try { await firebase.auth().sendPasswordResetEmail(e); toast('E-mail envoyé à ' + e + ' (regardez aussi les spams)'); } catch(err){ toast(fbAuthErr(err)); }
 }
 async function fbDeconnexion(){
-  try { if (LISTEN_PATH) _db.ref(LISTEN_PATH).off(); await _auth.signOut(); } catch(e){}
+  try { v3Off(); if (LISTEN_PATH) _db.ref(LISTEN_PATH).off(); await _auth.signOut(); } catch(e){}
   LISTEN_PATH = ''; REMOTE_SEEN = false; _fbSessionP = null; setFb('off', 'Déconnecté'); compteLocal(null);
   closeModal(); toast('Déconnecté'); render();
 }
@@ -2915,7 +2925,7 @@ function fbErr(e){
   if (/SDK|network|offline/i.test(m)) return 'Pas de connexion internet : les données restent sur ce téléphone et partiront au retour du réseau.';
   return m || 'Firebase indisponible';
 }
-function fbListen(){
+function fbListenV2(){
   if (!CFG.fbAuto) return;
   fbReady().then(() => {
     if (LISTEN_PATH && LISTEN_PATH !== CFG.fbPath) _db.ref(LISTEN_PATH).off();
@@ -2947,8 +2957,8 @@ function fbListen(){
     });
   }).catch(e => { FB_ERR = e; setFb('err', fbShort(e)); });
 }
-function fbPush(silent){
-  if (silent && CFG.fbAuto && !REMOTE_SEEN){ fbListen(); return; }
+function fbPushV2(silent){
+  if (silent && CFG.fbAuto && !REMOTE_SEEN){ fbListenV2(); return; }
   if (REMOTE_NV > DATA.ventes.length + 50){ setFb('err', 'Envoi bloqué'); toast('⚠️ Le cloud contient beaucoup plus de ventes que ce téléphone : envoi bloqué pour ne rien écraser. Paramètres → Récupérer.'); return; }
   if (!silent) setFb('', 'Envoi…');
   fbReady().then(() => {
@@ -2957,6 +2967,268 @@ function fbPush(silent){
   }).then(() => { DIRTY = false; setFb('', '☁ Synchronisé ' + nowH()); if (!silent) toast('✅ Envoyé sur Firebase (' + CFG.fbPath + ')'); })
     .catch(e => { setFb('err', 'Non envoyé'); if (!silent) toast('❌ ' + fbErr(e)); });
 }
+/* ---------- V3.5 : SYNCHRONISATION FICHE PAR FICHE (moayes/v3) ----------
+   Avant : chaque enregistrement renvoyait tout le cahier (moayes/v2_data) ; deux téléphones pouvaient s'écraser.
+   Maintenant : chaque vente, règlement, client… est une fiche (c/<collection>/<_id>) avec sa date de modification (_u) ;
+   seules les fiches modifiées partent, la plus récente gagne fiche par fiche, les suppressions sont notées (del/<_id>).
+   meta/g : réglages communs ; meta/pins : codes PIN (propriétaire seulement) ; audit/<clé> : journal (ajout seulement).
+   moayes/v2_data n'est plus lu (sauf première reprise) : il reste une copie complète écrite par le propriétaire
+   ou la directrice, pour les sauvegardes de nuit et la compatibilité. Règles : end/regles-firebase.json (moayes/v3). */
+const V3_BASE = 'moayes/v3';
+const V3_COLS = ['ventes','reglements','clients','production','achats','charges','fournisseurs','rh','rhHistorique','stockAjust','archives','commandes','controlesCaisse','paiementsFourn','annulations'];
+/* ce que chaque rôle de compte peut lire (mêmes listes que les règles du serveur) */
+const V3_LECTURE = {vendeur:['ventes','reglements','clients','production','stockAjust','achats','commandes','archives'],
+  producteur:['production','achats','stockAjust','fournisseurs','ventes','paiementsFourn','archives'],
+  comptable:V3_COLS, directrice:V3_COLS};
+/* ce que chaque rôle peut écrire ; « archives » : ajout seulement (suppression d'une fiche = copie dans les archives) */
+const V3_ECRITURE = {vendeur:['ventes','reglements','clients','production','stockAjust','achats','commandes','archives'],
+  producteur:['production','achats','stockAjust','fournisseurs','ventes','paiementsFourn','archives'],
+  comptable:['reglements','charges','controlesCaisse','paiementsFourn','annulations','archives'], directrice:V3_COLS};
+const V3_META_HORS = new Set([...V3_COLS, 'audit', '_lastSaved', '_pinsV2', '_pinsT', '_del', '_v3', '_metaT', 'stock']);
+let V3 = {mode:'', pret:false, srv:null, last:null, refs:[], envoi:false, t:null, snapT:0, err:''};
+function v3Canon(v){
+  if (Array.isArray(v)){ const a = v.map(v3Canon).filter(x => x !== undefined); return a.length ? a : undefined; }
+  if (v && typeof v === 'object'){ const o = {}; Object.keys(v).sort().forEach(k => { if (k === '_u') return; const x = v3Canon(v[k]); if (x !== undefined) o[k] = x; }); return Object.keys(o).length ? o : undefined; }
+  return v === null || v === undefined || v === '' || (typeof v === 'number' && !isFinite(v)) ? undefined : v;
+}
+const v3Emp = v => JSON.stringify(v3Canon(v) ?? null);
+const v3Hash = s => { let h = 2166136261 >>> 0; for (let i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } let g = 5381; for (let i = 0; i < s.length; i++) g = ((g * 33) ^ s.charCodeAt(i)) >>> 0; return h.toString(36) + g.toString(36); };
+const v3Cle = k => typeof k === 'string' && k.length > 0 && k.length < 120 && !/[.#$\[\]\/]/.test(k);
+function v3Role(){ return estProprio() ? 'proprietaire' : (compteLocal().role || ''); }
+function v3Lisibles(){ const r = v3Role(); return r === 'proprietaire' ? V3_COLS : (V3_LECTURE[r] || []); }
+function v3Ecrivables(){ const r = v3Role(); return r === 'proprietaire' ? V3_COLS : (V3_ECRITURE[r] || []); }
+const v3DK = (c, id) => c + ':' + id;   /* suppression notée par collection : del/<collection>/<_id> */
+/* identifiants : une fiche ancienne reçoit un identifiant tiré de son contenu (le même sur tous les téléphones :
+   deux appareils qui font la reprise en même temps ne créent pas de doublons) ; une fiche nouvelle, un identifiant au hasard */
+function v3Ids(d){
+  for (const c of V3_COLS){
+    const vus = {};
+    (d[c] || []).forEach(x => {
+      if (!x || typeof x !== 'object') return;
+      if (v3Cle(x._id)) return;
+      const base = 'L' + v3Hash(c + '|' + v3Emp(x)); vus[base] = (vus[base] || 0) + 1;
+      x._id = vus[base] > 1 ? base + '-' + vus[base] : base;
+    });
+  }
+}
+function v3Neuf(){ return 'N' + Date.now().toString(36) + Math.random().toString(36).slice(2, 9); }
+function v3Meta(d){ const o = {}; for (const k of Object.keys(d)) if (!V3_META_HORS.has(k)) o[k] = d[k]; return o; }
+/* appelé à chaque enregistrement : date de modification des fiches changées, suppressions notées */
+function v3Marquer(){
+  if (V3.mode !== 'fiches' || !V3.last) return;
+  const t = Date.now(); DATA._del = DATA._del || {};
+  for (const c of V3_COLS){
+    const L = V3.last[c] || (V3.last[c] = {}), vus = new Set();
+    for (const x of DATA[c]){
+      if (!x || typeof x !== 'object') continue;
+      if (!v3Cle(x._id) || vus.has(x._id)) x._id = v3Neuf();
+      vus.add(x._id);
+      const e = v3Emp(x);
+      if (L[x._id] !== e){ x._u = t; L[x._id] = e; }
+    }
+    for (const id of Object.keys(L)) if (!vus.has(id)){ delete L[id]; const k = v3DK(c, id); if (num(DATA._del[k]) < t) DATA._del[k] = t; }
+  }
+  const em = v3Emp(v3Meta(DATA)); if (V3.last.meta !== em){ V3.last.meta = em; DATA._metaT = t; }
+}
+function v3Off(){ V3.refs.forEach(r => { try { r.off(); } catch(e){} }); V3.refs = []; V3.mode = ''; V3.pret = false; }
+let V3_RENDT = null, V3_MEMOT = null;
+function v3Recu(){
+  CACHE = null; MVAL = null;
+  clearTimeout(V3_MEMOT); V3_MEMOT = setTimeout(() => { try { localStorage.setItem(LS_DATA, JSON.stringify(DATA)); } catch(e){} }, 400);
+  clearTimeout(V3_RENDT); V3_RENDT = setTimeout(() => { if (USER && !document.querySelector('.md')) render(); }, 300);
+}
+function v3Attacher(){
+  v3Off();
+  return fbReady().then(() => {
+    const base = _db.ref(V3_BASE);
+    V3.mode = 'fiches'; V3.pret = false; V3.err = '';
+    V3.srv = {c:Object.fromEntries(V3_COLS.map(c => [c, {}])), del:{}, meta:'', pins:'', audit:{}};
+    /* les identifiants de reprise viennent du contenu : on les fixe avant toute nouvelle fiche */
+    setFb('', 'Connexion…');
+    return base.child('meta/g').once('value').then(async m => {
+      if (!m.val()){
+        /* première ouverture en V3.5 : reprise de moayes/v2_data, sans l'effacer */
+        try { const anc = (await _db.ref('moayes/v2_data').once('value')).val(); if (anc && (anc.ventes || anc.clients)){ const localTs = +localStorage.getItem(LS_TS) || 0; if (num(anc._lastSaved) > localTs || (!DATA.ventes.length && !DATA.clients.length)){ mergePinsInto(anc); DATA = sanitize(anc); } } } catch(e){}
+        V3.srv.migration = true;
+      }
+      /* téléphone qui rejoint une base déjà reprise : ses anciennes fiches sans identifiant ne sont gardées que si le serveur
+         les a (même contenu) ; les autres (anciennes versions, fiches supprimées ailleurs) sont mises de côté, pas renvoyées */
+      V3.reprise = null;
+      if (m.val()){ const r = new Set(); for (const c of V3_COLS) DATA[c].forEach(x => { if (x && typeof x === 'object' && (!v3Cle(x._id) || (x._id[0] === 'L' && !num(x._u)))) r.add(x); }); if (r.size) V3.reprise = r; }
+      v3Ids(DATA);
+      V3.last = {meta:v3Emp(v3Meta(DATA))};
+      for (const c of V3_COLS){ V3.last[c] = {}; DATA[c].forEach(x => { if (x && x._id) V3.last[c][x._id] = v3Emp(x); }); }
+      v3Ecouter(base);
+    });
+  }).catch(err => {
+    v3Off();
+    if (err && (err.code === 'PERMISSION_DENIED' || /permission/i.test(err.message || ''))){ V3.err = 'Nouvel emplacement refusé par les règles : ancien mode'; fbListenV2(); return; }
+    V3.err = (err && (err.code || err.message)) || String(err); setFb('err', fbShort(err));
+  });
+}
+function v3Ecouter(base){
+  const attentes = [], lis = v3Lisibles();
+  const refus = err => { const r = err && /permission/i.test(err.code || err.message || ''); V3.err = r ? 'Accès refusé' : String(err && (err.code || err)); setFb('err', r ? 'Accès refusé' : 'Erreur'); };
+  const rm = base.child('meta/g'); V3.refs.push(rm);
+  rm.on('value', snap => {
+    const m = snap.val(); if (!m) return;
+    V3.srv.meta = v3Emp(m.d || {});
+    if (num(m.t) > num(DATA._metaT)){
+      for (const k of Object.keys(m.d || {})) DATA[k] = m.d[k];
+      DATA._metaT = num(m.t); V3.last.meta = v3Emp(v3Meta(DATA)); v3Recu();
+    }
+  }, refus);
+  attentes.push(rm.once('value'));
+  const rp = base.child('meta/pins'); V3.refs.push(rp);
+  rp.on('value', snap => { const p = snap.val(); if (!p) return; V3.srv.pins = v3Emp(p); const d = {_pinsV2:p.v || {}, _pinsT:p.t || {}}; const keep = mergePinsInto(d);
+    let ch = false; for (const r of Object.keys(d._pinsV2)){ if ((d._pinsT[r] || 0) >= ((DATA._pinsT || {})[r] || 0) && (DATA._pinsV2 || {})[r] !== d._pinsV2[r]){ DATA._pinsV2 = Object.assign({}, DATA._pinsV2, {[r]:d._pinsV2[r]}); DATA._pinsT = Object.assign({}, DATA._pinsT, {[r]:d._pinsT[r]}); ch = true; } }
+    if (ch){ try { localStorage.setItem(LS_DATA, JSON.stringify(DATA)); } catch(e){} verifySession(); }
+    if (keep && V3.pret) v3Pousser(); }, () => {});
+  attentes.push(rp.once('value').catch(() => null));
+  for (const c of lis){
+    const rd = base.child('del/' + c); V3.refs.push(rd);
+    const surDel = snap => { const id = snap.key, t = num(snap.val()), k = v3DK(c, id); V3.srv.del[k] = t; DATA._del = DATA._del || {}; if (num(DATA._del[k]) < t) DATA._del[k] = t;
+      const n = DATA[c].length; DATA[c] = DATA[c].filter(x => !(x && x._id === id && num(x._u) <= t));
+      if (DATA[c].length !== n){ delete V3.last[c][id]; v3Recu(); } };
+    rd.on('child_added', surDel, refus); rd.on('child_changed', surDel);
+    attentes.push(rd.once('value'));
+  }
+  for (const c of lis){
+    const rc = base.child('c/' + c); V3.refs.push(rc);
+    let idx = new Map(DATA[c].map(y => [y && y._id, y]));
+    const surFiche = snap => {
+      const x = snap.val(); if (!x || typeof x !== 'object' || x._id !== snap.key) return;
+      const e = v3Emp(x); V3.srv.c[c][x._id] = e;
+      if (num((DATA._del || {})[v3DK(c, x._id)]) >= num(x._u)) return;
+      let l = idx.get(x._id); if (l && DATA[c].indexOf(l) < 0){ l = DATA[c].find(y => y && y._id === x._id); idx = new Map(DATA[c].map(y => [y && y._id, y])); }
+      if (!l){ DATA[c].push(x); idx.set(x._id, x); V3.last[c][x._id] = e; v3Recu(); }
+      else if (num(x._u) > num(l._u)){ DATA[c][DATA[c].indexOf(l)] = x; idx.set(x._id, x); V3.last[c][x._id] = e; v3Recu(); }
+    };
+    rc.on('child_added', surFiche, refus); rc.on('child_changed', surFiche);
+    rc.on('child_removed', snap => { delete V3.srv.c[c][snap.key]; });
+    attentes.push(rc.once('value'));
+  }
+  if (['proprietaire','directrice','comptable'].includes(v3Role())){
+    const ra = base.child('audit'); V3.refs.push(ra);
+    let locaux = null;   /* journal commun : les lignes écrites par les autres téléphones sont ajoutées ici */
+    ra.on('child_added', snap => { const k = snap.key; V3.srv.audit[k] = 1;
+      if (!locaux) locaux = new Set((DATA.audit || []).map(v3AuditCle));
+      if (!locaux.has(k)){ const a = snap.val(); if (a && typeof a === 'object'){ locaux.add(k); DATA.audit.push(a); v3Recu(); } } }, () => {});
+  }
+  Promise.all(attentes).then(() => {
+    if (V3.reprise){
+      const cote = [];
+      for (const c of lis){ const n = DATA[c].length; DATA[c] = DATA[c].filter(x => { if (!V3.reprise.has(x) || V3.srv.c[c][x._id] !== undefined) return true; cote.push({c, x}); delete V3.last[c][x._id]; return false; }); }
+      V3.reprise = null;
+      if (cote.length){ try { localStorage.setItem('moayes_v3_mis_de_cote', JSON.stringify({t:Date.now(), n:cote.length, fiches:cote})); } catch(e){} audit('système', 'passage V3.5', '', cote.length + ' ancienne(s) fiche(s) de ce téléphone absente(s) du serveur, mise(s) de côté', ''); }
+    }
+    V3.pret = true; REMOTE_SEEN = true; v3Recu(); v3Pousser(true); setFb('', '☁ En ligne'); }).catch(refus);
+}
+/* contrôle avant envoi : mêmes exigences que les règles du serveur ; une fiche refusée n'empêche pas l'envoi des autres */
+const V3_CHAMPS = {ventes:[['date','s'],['qty','n']], reglements:[['date','s'],['montant','n']], clients:[['id','s'],['nom','s']], charges:[['date','s'],['montant','n']], archives:[['collection','s']]};
+function v3ClesOk(v, prof){
+  if (prof > 12) return false;
+  if (Array.isArray(v)) return v.every(y => v3ClesOk(y, prof + 1));
+  if (v && typeof v === 'object') return Object.keys(v).every(k => v3Cle(k) && v3ClesOk(v[k], prof + 1));
+  return typeof v !== 'number' || isFinite(v);
+}
+function v3Valide(c, x){
+  if (!x || typeof x !== 'object' || !v3Cle(x._id) || !(num(x._u) > 0)) return 'identifiant';
+  for (const [k, t] of (V3_CHAMPS[c] || [])){ const v = x[k]; if (t === 's' ? typeof v !== 'string' : !(typeof v === 'number' && isFinite(v))) return 'champ « ' + k + ' » manquant ou incorrect'; }
+  if (!v3ClesOk(x, 0)) return 'nom de champ ou nombre incorrect';
+  if (JSON.stringify(x).length > 60000) return 'fiche trop grande';
+  return '';
+}
+/* journal : envoyé à part, ligne par ligne (une ligne déjà présente sur le serveur est refusée par les règles, sans bloquer le reste) */
+let V3_JENV = null;
+function v3EnvoyerJournal(){
+  if (!V3_JENV){ try { V3_JENV = new Set(JSON.parse(localStorage.getItem('moayes_v3_journal') || '[]')); } catch(e){ V3_JENV = new Set(); } }
+  const nv = [];
+  for (const a of (DATA.audit || []).slice(-200)){
+    if (!a || !a.date || !a.module || typeof a.action !== 'string' || a.action.length > 300 || String(a.ancien || '').length > 20000 || String(a.nouveau || '').length > 20000 || !v3ClesOk(a, 0)) continue;
+    const k = v3AuditCle(a); if (V3.srv.audit[k] || V3_JENV.has(k)) continue; nv.push([k, a]);
+  }
+  if (!nv.length) return;
+  Promise.all(nv.slice(0, 50).map(([k, a]) => _db.ref(V3_BASE + '/audit/' + k).set(JSON.parse(JSON.stringify(a))).then(() => true, () => true).then(() => { V3_JENV.add(k); V3.srv.audit[k] = 1; })))
+    .then(() => { const L = [...V3_JENV].slice(-1000); V3_JENV = new Set(L); try { localStorage.setItem('moayes_v3_journal', JSON.stringify(L)); } catch(e){} if (nv.length > 50) v3Pousser(); });
+}
+const v3AuditCle = a => 'a' + v3Hash(JSON.stringify([a.num, a.date, a.heure, a.user, a.module, a.action, a.id]));
+function v3Pousser(vite){
+  if (V3.mode !== 'fiches' || !V3.pret) return;
+  clearTimeout(V3.t); V3.t = setTimeout(v3Envoyer, vite ? 50 : 500);
+}
+function v3Envoyer(){
+  if (V3.envoi){ clearTimeout(V3.t); V3.t = setTimeout(v3Envoyer, 1500); return; }
+  v3Marquer();
+  const up = {}, fin = {}, rejets = [], role = v3Role(), ecr = new Set(v3Ecrivables()), mgr = role === 'proprietaire' || role === 'directrice';
+  for (const c of V3_COLS){
+    if (!ecr.has(c)) continue;   /* un rôle n'envoie que ce qu'il a le droit d'écrire (les règles du serveur refusent le reste) */
+    for (const x of DATA[c]){
+      if (!x || !v3Cle(x._id)) continue;
+      if (!num(x._u)) x._u = 1;
+      const e = v3Emp(x);
+      if (V3.srv.c[c][x._id] !== e){ const id = x._id;
+        if (c === 'archives' && !mgr && V3.srv.c[c][id] !== undefined) continue;
+        const pb = v3Valide(c, x); if (pb){ rejets.push(c + ' : ' + pb); continue; } up['c/' + c + '/' + id] = JSON.parse(JSON.stringify(x)); fin['c/' + c + '/' + id] = () => { V3.srv.c[c][id] = e; }; }
+    }
+  }
+  for (const k of Object.keys(DATA._del || {})){
+    const i = k.indexOf(':'), c = k.slice(0, i), id = k.slice(i + 1);
+    if (i < 1 || !V3_COLS.includes(c) || !v3Cle(id) || num(DATA._del[k]) <= num(V3.srv.del[k])) continue;
+    if (!ecr.has(c) || (c === 'archives' && !mgr)) continue;
+    const t = num(DATA._del[k]); up['del/' + c + '/' + id] = t; fin['del/' + c + '/' + id] = () => { V3.srv.del[k] = t; };
+    if (V3.srv.c[c][id] !== undefined){ up['c/' + c + '/' + id] = null; fin['c/' + c + '/' + id] = () => { delete V3.srv.c[c][id]; }; }
+  }
+  if (mgr){
+    const md = v3Meta(DATA), em = v3Emp(md);
+    if (em !== V3.srv.meta || V3.srv.migration){ up['meta/g'] = {t:num(DATA._metaT) || Date.now(), d:JSON.parse(JSON.stringify(md))}; fin['meta/g'] = () => { V3.srv.meta = em; }; }
+  }
+  if (role === 'proprietaire'){
+    const pv = {v:DATA._pinsV2 || {}, t:DATA._pinsT || {}}, ep = v3Emp(pv);
+    if (ep !== V3.srv.pins && Object.keys(pv.v).length){ up['meta/pins'] = JSON.parse(JSON.stringify(pv)); fin['meta/pins'] = () => { V3.srv.pins = ep; }; }
+  }
+  V3.rejets = rejets;
+  if (rejets.length && (rejets[0] !== V3.rejetDernier || Date.now() - num(V3.rejetT) > 600000)){ V3.rejetDernier = rejets[0]; V3.rejetT = Date.now(); setTimeout(() => toast('⚠️ ' + rejets.length + ' fiche(s) non envoyée(s) : ' + rejets[0] + '. Corrigez-la, ou voyez Paramètres → Synchronisation.'), 1500); }
+  v3EnvoyerJournal();
+  const n = Object.keys(up).length;
+  if (!n){ DIRTY = false; setFb('', '☁ Synchronisé ' + nowH()); v3Copie(); return; }
+  V3.envoi = true; setFb('', 'Envoi…');
+  const base = _db.ref(V3_BASE), ok = () => { V3.srv.migration = false; DIRTY = false; setFb('', '☁ Synchronisé ' + nowH()); v3Copie(); };
+  base.update(up).then(() => { Object.values(fin).forEach(f => f()); ok(); })
+    .catch(e => {
+      if (!/permission/i.test(e && (e.code || e.message) || '')){ V3.err = 'Non envoyé : ' + (e && (e.code || e.message)); setFb('err', 'Non envoyé'); return; }
+      /* refus des règles : on renvoie fiche par fiche pour isoler celle qui pose problème, le reste passe */
+      const refus = [];
+      return Promise.all(Object.keys(up).map(k => base.update({[k]:up[k]}).then(() => fin[k] && fin[k](), () => { refus.push(k); }))).then(() => {
+        V3.refusees = refus; V3.err = refus.length ? refus.length + ' fiche(s) refusée(s) par le serveur (' + refus[0] + ')' : '';
+        refus.forEach(k => { const m = k.match(/^c\/([^/]+)\/(.+)$/); if (m && up[k]) V3.srv.c[m[1]][m[2]] = v3Emp(up[k]); });   /* pas de nouvel essai en boucle ; elles repartiront si elles changent */
+        if (refus.length) setFb('err', refus.length + ' refusée(s)'); else ok();
+      });
+    })
+    .finally(() => { V3.envoi = false; });
+}
+/* copie complète dans moayes/v2_data (sauvegardes de nuit, compatibilité) : seulement par le propriétaire ou la directrice,
+   qui voient toutes les données, au plus toutes les 5 minutes ; cette copie n'est plus relue par l'application. */
+function v3Copie(force){
+  if (!['proprietaire','directrice'].includes(v3Role())) return;
+  if (!force && Date.now() - V3.snapT < 300000) { clearTimeout(V3.snapTO); V3.snapTO = setTimeout(() => v3Copie(true), 300000 - (Date.now() - V3.snapT) + 500); return; }
+  V3.snapT = Date.now();
+  const payload = JSON.parse(JSON.stringify(DATA)); payload._lastSaved = DATA._lastSaved || Date.now(); payload._v2 = VERSION; payload._v3 = true;
+  _db.ref('moayes/v2_data').set(payload).catch(() => {});
+}
+function fbListen(){
+  if (!CFG.fbAuto) return;
+  if (CFG.v3 === false) return fbListenV2();
+  if (CFG.fbPath !== 'moayes/v2_data'){ CFG.fbPath = 'moayes/v2_data'; saveCfg(); }   /* la base de l'entreprise : moayes/v3 (copie dans moayes/v2_data) */
+  if (V3.mode === 'fiches') return;
+  v3Attacher();
+}
+function fbPush(silent){
+  if (V3.mode === 'fiches'){ if (V3.pret) v3Pousser(!silent); else if (!silent) toast('Connexion à la base en cours…'); return; }
+  return fbPushV2(silent);
+}
+window.addEventListener('online', () => { if (V3.mode === 'fiches') v3Pousser(true); });
+
 function fbPull(path, auto){
   if (!auto) setFb('', 'Lecture…');
   fbReady().then(() => _db.ref(path).once('value')).then(snap => {
@@ -3091,7 +3363,7 @@ async function doLogin(){
   if (cl.role && window._role !== cl.role){ $('#lerr').textContent = `Cet appareil est relié au compte de ${cl.nom} : choisissez le rôle « ${ROLES[cl.role] ? ROLES[cl.role].name : cl.role} ».`; $('#pin').value = ''; return; }
   if (await hash(v) === p[window._role]){
     sessionStorage.removeItem('moayes_v2_fail');
-    USER = window._role; sessionStorage.setItem('moayes_v2_user', USER); sessionStorage.setItem('moayes_v2_lh', await hash(v)); $('#layer').innerHTML = '';
+    USER = window._role; sessionStorage.setItem('moayes_v2_user', USER); sessionStorage.setItem('moayes_v2_lh', await hash(v)); verrouActivite(); $('#layer').innerHTML = '';
     audit('connexion', 'connexion', '', ROLES[USER].name, ''); try { localStorage.setItem(LS_DATA, JSON.stringify(DATA)); } catch(e){}
     start();
   } else {
@@ -3131,7 +3403,8 @@ let PIN_DIAG = '';
 function refreshPins(){
   PIN_DIAG = '';
   if (!CFG.fbAuto){ PIN_DIAG = 'synchronisation désactivée sur cet appareil'; return Promise.resolve(false); }
-  const lire = fbReady().then(() => Promise.all(['_pinsV2','_pinsT','_lastSaved'].map(k => _db.ref(CFG.fbPath + '/' + k).once('value').then(x => x.val()))))
+  const lire = fbReady().then(() => _db.ref(V3_BASE + '/meta/pins').once('value').then(x => { const p = x.val(); if (p && p.v) return [p.v, p.t || {}, 0]; throw 0; })
+      .catch(() => Promise.all(['_pinsV2','_pinsT','_lastSaved'].map(k => _db.ref(CFG.fbPath + '/' + k).once('value').then(x => x.val())))))
     .then(([rp, rt, rts]) => {
       if (!rp){ PIN_DIAG = 'aucun code enregistré en ligne'; return false; }
       rt = rt || {}; const lt = DATA._pinsT || {}, lp = DATA._pinsV2 || {}, localTs = +localStorage.getItem(LS_TS) || 0;
@@ -3146,7 +3419,39 @@ function refreshPins(){
     }).catch(e => { PIN_DIAG = 'codes en ligne inaccessibles : ' + fbShort(e); return false; });
   return Promise.race([lire, new Promise(ok => setTimeout(() => { if (!PIN_DIAG) PIN_DIAG = 'pas de réponse du serveur'; ok(false); }, 6000))]);
 }
-function logout(){ sessionStorage.removeItem('moayes_v2_user'); sessionStorage.removeItem('moayes_v2_lh'); USER = null; astBouton(); loginScreen(); }
+/* V3.5 : verrouillage automatique après un temps sans activité (Paramètres → Sécurité ; 15 min par défaut).
+   Les données restent sur le téléphone ; il faut seulement retaper son code. */
+const verrouMin = () => CFG.verrouMin === undefined ? 15 : num(CFG.verrouMin);
+function verrouActivite(){ try { sessionStorage.setItem('moayes_v2_act', String(Date.now())); } catch(e){} }
+function verrouDepasse(){ const m = verrouMin(), t = +sessionStorage.getItem('moayes_v2_act') || 0; return m > 0 && t > 0 && Date.now() - t > m * 60000; }
+let VERROU_T = 0;
+function verrouVerifier(){
+  if (!USER || !verrouDepasse()) return;
+  /* un formulaire ouvert laisse le double du temps avant de verrouiller, pour ne pas perdre une saisie en cours */
+  if (document.querySelector('.md') && Date.now() - (+sessionStorage.getItem('moayes_v2_act') || 0) < verrouMin() * 120000) return;
+  closeModal(); logout(); toast('🔒 Application verrouillée après ' + verrouMin() + ' min sans activité. Retapez votre code.');
+}
+function verrouInit(){
+  if (VERROU_T) return;
+  let der = 0;
+  ['pointerdown','keydown','touchstart','wheel'].forEach(ev => document.addEventListener(ev, () => { const n = Date.now(); if (n - der > 5000){ der = n; verrouVerifier(); if (USER) verrouActivite(); } }, {passive:true, capture:true}));
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') verrouVerifier(); });
+  VERROU_T = setInterval(verrouVerifier, 30000);
+  if (!sessionStorage.getItem('moayes_v2_act')) verrouActivite();
+}
+function syncEtatTxt(){
+  if (V3.mode === 'fiches') return `<b>fiche par fiche</b> (moayes/v3)${V3.pret ? '' : ' — connexion en cours'} — chaque vente, règlement ou client part seul : deux téléphones ne s'écrasent plus.`
+    + (V3.rejets && V3.rejets.length ? `<br><span style="color:var(--err,#b42318)">⚠️ ${V3.rejets.length} fiche(s) incomplète(s) non envoyée(s) : ${esc(V3.rejets.slice(0,3).join(' · '))}</span>` : '')
+    + (V3.err ? `<br><span style="color:var(--err,#b42318)">⚠️ ${esc(V3.err)}</span>` : '')
+    + (localStorage.getItem('moayes_v3_mis_de_cote') ? `<br><span class="muted">Anciennes fiches mises de côté lors du passage en V3.5 : ${num((JSON.parse(localStorage.getItem('moayes_v3_mis_de_cote')) || {}).n)} (gardées sur ce téléphone).</span>` : '');
+  return 'ancien mode (tout le cahier)' + (V3.err ? ' — ' + esc(V3.err) : '');
+}
+function verrouRegler(){
+  form('Verrouillage automatique', [{k:'m', label:'Verrouiller après', type:'select', options:['5 min','10 min','15 min','30 min','60 min','Jamais'], value:(verrouMin() ? verrouMin() + ' min' : 'Jamais'), full:true, hint:'Sans activité pendant ce temps, l\'application revient à l\'écran des codes. Rien n\'est perdu.'}], v => {
+    CFG.verrouMin = v.m === 'Jamais' ? 0 : parseInt(v.m, 10); saveCfg(); audit('système', 'verrouillage automatique', '', v.m, ''); save(); toast('Verrouillage : ' + v.m); render();
+  });
+}
+function logout(){ sessionStorage.removeItem('moayes_v2_user'); sessionStorage.removeItem('moayes_v2_lh'); sessionStorage.removeItem('moayes_v2_act'); USER = null; astBouton(); loginScreen(); }
 function changePin(role){
   form('Nouveau code · ' + ROLES[role].name, [{k:'a', label:'Nouveau code (4 à 8 chiffres)', type:'password'}, {k:'b', label:'Confirmer', type:'password'}], v => {
     if (!/^\d{4,8}$/.test(v.a) || v.a !== v.b){ toast('Codes invalides ou différents'); return false; }
@@ -3178,7 +3483,9 @@ function start(){
 }
 load();
 USER = sessionStorage.getItem('moayes_v2_user');
+if (USER && verrouDepasse()){ sessionStorage.removeItem('moayes_v2_user'); sessionStorage.removeItem('moayes_v2_lh'); USER = null; }
 if (USER && ROLES[USER]) start(); else loginScreen();
+verrouInit();
 </script>
 </body>
 </html>

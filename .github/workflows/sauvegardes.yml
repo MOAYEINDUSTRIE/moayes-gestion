@@ -90,6 +90,28 @@ jobs:
               d['audit'] = sorted(aud, key=lambda a: -nb(a.get('t')))[:300]
               d['_sauvegarde'] = {'sources': ['moayes/igc_data', 'moayes/igc'], 'fiches': total}
               return d
+          MCOLS = ['ventes','reglements','clients','production','achats','charges','fournisseurs','rh','rhHistorique','stockAjust','archives','commandes','controlesCaisse','paiementsFourn','annulations']
+          def moayes_complet(copie, v3):
+              # Gestion Pro V3.5 : les fiches (moayes/v3/c) sont la référence ; moayes/v2_data n'est qu'une copie.
+              d = dict(copie or {})
+              if not isinstance(v3, dict) or not isinstance((v3.get('meta') or {}).get('g'), dict): return d
+              for k, v in ((v3['meta']['g'].get('d')) or {}).items(): d[k] = v
+              pins = (v3.get('meta') or {}).get('pins') or {}
+              if pins.get('v'): d['_pinsV2'] = pins['v']; d['_pinsT'] = pins.get('t') or {}
+              total = 0
+              for c in MCOLS:
+                  dels = (v3.get('del') or {}).get(c) or {}
+                  fiches = liste((v3.get('c') or {}).get(c))
+                  d[c] = [x for x in fiches if isinstance(x, dict) and not (x.get('_id') in dels and nb(dels[x.get('_id')]) >= nb(x.get('_u')))]
+                  total += len(d[c])
+              vus, aud = set(), []
+              for a in liste(d.get('audit')) + liste(v3.get('audit')):
+                  if not isinstance(a, dict): continue
+                  cle = json.dumps([a.get('num'), a.get('date'), a.get('heure'), a.get('user'), a.get('module'), a.get('action'), a.get('id')], ensure_ascii=False)
+                  if cle not in vus: vus.add(cle); aud.append(a)
+              d['audit'] = aud
+              d['_sauvegarde'] = {'sources': ['moayes/v3 (fiches)', 'moayes/v2_data (copie)'], 'fiches': total}
+              return d
           erreurs = 0
           for nom, chemin, cles in cibles:
               try:
@@ -100,6 +122,10 @@ jobs:
                       f = requests.get(BASE + 'moayes/igc.json', headers={'Authorization': 'Bearer ' + cred.token}, timeout=120)
                       f.raise_for_status()
                       data = igc_complet(data, f.json())
+                  if nom == 'MOAYES':
+                      f = requests.get(BASE + 'moayes/v3.json', headers={'Authorization': 'Bearer ' + cred.token}, timeout=180)
+                      f.raise_for_status()
+                      data = moayes_complet(data, f.json())
                   if not isinstance(data, dict) or any(k not in data for k in cles):
                       raise ValueError('données absentes ou incomplètes')
                   if nom == 'MOAYES':
