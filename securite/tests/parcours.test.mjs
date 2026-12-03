@@ -57,8 +57,11 @@ t('B : sa vente faite en attente arrive chez A', await attendre(A, 'DATA.ventes.
 t('B : son ancienne version (555) est mise de côté, pas renvoyée', await attendre(B, 'DATA.ventes.length === 6 && !DATA.ventes.some(v => v.qty === 555)') && !(await A.evaluate('DATA.ventes.some(v => v.qty === 555)')) && (await B.evaluate('v3Cote().fiches.length')) === 1, await B.evaluate('DATA.ventes.map(v=>v.qty)'));
 await B.evaluate(() => { DATA.ventes = DATA.ventes.filter(v => v.qty !== 9); save(); });
 t('retour à 5 ventes (suppression de la vente de test)', await attendre(A, 'DATA.ventes.length === 5'));
-t('B (vendeur) : ne reçoit pas les charges', await B.evaluate('DATA.charges.length === 0'));
-t('A : voit les 2 charges', await A.evaluate('DATA.charges.length === 2'));
+await A.evaluate(() => { DATA.charges.push({ date: '2026-12-03', cat: 'Gaz', montant: 777 }); save(); });
+await A.waitForTimeout(2500);
+t('B (vendeur) : ne reçoit pas les charges', !(await B.evaluate('DATA.charges.some(c => c.montant === 777)')) && Object.values(await rest('moayes/v3/c/charges') || {}).some(c => c.montant === 777));
+await A.evaluate(() => { DATA.charges = DATA.charges.filter(c => c.montant !== 777); save(); });
+t('A : voit les 2 charges', await attendre(A, 'DATA.charges.length === 2'));
 
 // saisies simultanées sur deux téléphones (l'ancien système en perdait une)
 await Promise.all([
