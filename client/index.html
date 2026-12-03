@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#173f2f">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; frame-ancestors 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com; frame-src https://moayes-paiements.firebaseapp.com; frame-ancestors 'none'">
 <title>Mon compte client — MOAYÉ'S INDUSTRIE</title>
 <link rel="icon" href="../icons/icon-192.png">
 <style>
@@ -39,12 +39,18 @@ input,textarea{width:100%;padding:12px;border:1px solid var(--line);border-radiu
 .in{color:var(--g7)}.pill{display:inline-block;font-size:12px;padding:2px 8px;border-radius:10px;background:var(--g1);color:var(--g7)}
 .pill.cr{background:var(--red1);color:var(--red)}
 .small{font-size:13px;color:var(--muted);text-align:center;margin-top:14px}
+.dec{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.dec:last-child{border-bottom:0}
+.st{font-size:12px;font-weight:700;padding:3px 9px;border-radius:10px;white-space:nowrap}.st.attente{background:var(--ocre1);color:#7a4f12}.st.valide{background:var(--g1);color:var(--g7)}.st.refuse{background:var(--red1);color:var(--red)}
+.ok-msg{background:var(--g1);color:var(--g7);border-radius:12px;padding:12px;margin-top:12px;font-weight:600}
 .note{background:var(--ocre1);color:#7a4f12;border-radius:12px;padding:10px 12px;font-size:14px;margin-top:12px}
 </style>
 </head>
 <body>
 <div class="top"><img src="../logo.png" alt="" onerror="this.remove()"><h1 id="ent">MOAYÉ'S INDUSTRIE</h1><p>Mon compte client</p></div>
 <main id="app"></main>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
 <script>
 (function(){
   /* Nom, numéro et lien Wave officiels écrits ici : un lien falsifié ne peut pas les remplacer. */
@@ -75,7 +81,7 @@ input,textarea{width:100%;padding:12px;border:1px solid var(--line);border-radiu
       (vieux ? '<div class="note">Cette situation date de plus de 7 jours. Demandez un lien à jour à ' + esc(ENTREPRISE) + '.</div>' : '') +
       '<div class="btns">' +
         (s > 0 && WAVE_LIEN ? '<a class="btn w" id="wave" href="' + esc(WAVE_LIEN) + '">Payer ' + F(s) + ' avec Wave</a>' : '') +
-        (s > 0 && tel ? '<label for="mt">Montant payé (F)</label><input id="mt" type="number" inputmode="numeric" min="1" value="' + s + '"><a class="btn" id="paye" href="#">J\'ai payé : prévenir ' + esc(ENTREPRISE) + '</a>' : '') +
+        (s > 0 ? '<label for="mt">Montant payé (F)</label><input id="mt" type="number" inputmode="numeric" min="1" value="' + s + '"><label for="rf">Référence de la transaction Wave (facultatif)</label><input id="rf" maxlength="60" placeholder="Ex. T_ABC123 (dans l\'historique Wave)"><a class="btn" id="paye" href="#">J\'ai payé : envoyer à ' + esc(ENTREPRISE) + '</a><div id="payRes"></div>' : '') +
       '</div>' +
       (s > 0 && WAVE_LIEN ? '<div class="note">Dans Wave, saisissez le montant : <b>' + F(s) + '</b>.</div>' : '') +
     '</div>' +
@@ -92,6 +98,7 @@ input,textarea{width:100%;padding:12px;border:1px solid var(--line);border-radiu
           : t === 'a' ? '<div class="op"><div><b>Correction de compte</b><div class="d">' + dFr(d) + '</div></div><div class="m">' + (m > 0 ? '+ ' : '− ') + F(Math.abs(m)) + '<small>solde ' + F(b) + '</small></div></div>'
           : '<div class="op"><div><b class="in">Paiement reçu</b><div class="d">' + dFr(d) + '</div></div><div class="m in">− ' + F(m) + '<small>solde ' + F(b) + '</small></div></div>';
       }).join('') + '</div>' : '') +
+    '<div class="card" id="decCard" style="display:none"><h2>Mes paiements déclarés</h2><div id="decList"></div></div>' +
     '<p class="small">Espace client ' + esc(ENTREPRISE) + '. Ce lien est personnel : ne le transférez pas.</p>';
   var q = 10, out = document.getElementById('q'), tot = document.getElementById('tot');
   var maj = function(){ out.textContent = q; tot.textContent = 'Total estimé : ' + F(q * prix) + ' (' + F(prix) + ' le pot)'; };
@@ -102,9 +109,55 @@ input,textarea{width:100%;padding:12px;border:1px solid var(--line);border-radiu
     var dl = document.getElementById('dl').value, nt = document.getElementById('nt').value.trim();
     location.href = wa('Bonjour ' + ENTREPRISE + ', c\'est ' + P.n + '.\nCommande : ' + q + ' pot' + (q > 1 ? 's' : '') + ' d\'attiéké' + (dl ? ' pour le ' + dFr(dl) : '') + '.' + (nt ? '\nPrécision : ' + nt : '') + '\nTotal estimé : ' + F(q * prix).replace(/ /g, ' ') + '.\nMerci de confirmer.');
   };
+  /* Déclaration du paiement : enregistrée dans le projet moayes-paiements (règles : le client ne voit que ses déclarations),
+     validée par MOAYÉ'S dans Gestion Pro ; le statut s'affiche ici en direct. Sans connexion : message WhatsApp. */
+  var PAY_CFG = {apiKey:'AIzaSyBXfEipHN-t93zn01PmufGodJXeYc0YBCE', authDomain:'moayes-paiements.firebaseapp.com', projectId:'moayes-paiements', storageBucket:'moayes-paiements.firebasestorage.app', messagingSenderId:'1077871656780', appId:'1:1077871656780:web:3020267e10afd74e7c99e9'};
+  var DB = null, ME = null, ecoute = null;
+  var msgWa = function(v, ref){ return wa('Bonjour ' + ENTREPRISE + ', c\'est ' + P.n + '. Je viens de payer ' + F(v).replace(/\u00a0/g, ' ') + (WAVE_LIEN ? ' par Wave' : '') + (ref ? ' (référence ' + ref + ')' : '') + ' pour mon compte client. Merci de valider.'); };
+  var connecter = function(){
+    if (DB && ME) return Promise.resolve();
+    if (!window.firebase || !firebase.initializeApp) return Promise.reject(new Error('hors ligne'));
+    var app = firebase.apps.filter(function(a){ return a.name === 'paiements'; })[0] || firebase.initializeApp(PAY_CFG, 'paiements');
+    if (location.hostname === '127.0.0.1' && /[?&]emu=1/.test(location.search)){ app.auth().useEmulator('http://127.0.0.1:9099', {disableWarnings:true}); app.firestore().useEmulator('127.0.0.1', 8080); }
+    DB = app.firestore();
+    return new Promise(function(ok, ko){
+      var fin = app.auth().onAuthStateChanged(function(u){ if (u){ fin(); ME = u; ok(); } });
+      setTimeout(function(){ if (!ME) app.auth().signInAnonymously().catch(function(e){ fin(); ko(e); }); }, 300);
+    });
+  };
+  var STXT = {attente:'En attente de vérification', valide:'Confirmé ✓ : solde mis à jour', refuse:'Non retrouvé'};
+  var afficherDecl = function(){
+    if (ecoute) return;
+    ecoute = DB.collection('declarations').where('uid', '==', ME.uid).onSnapshot(function(q){
+      var L = []; q.forEach(function(d){ var x = d.data(); if (!P.i || x.idc === P.i || x.nom === P.n) L.push(x); });
+      L.sort(function(a, b){ return ((b.cree && b.cree.seconds) || 9e9) - ((a.cree && a.cree.seconds) || 9e9); });
+      var card = document.getElementById('decCard'); if (!card) return;
+      card.style.display = L.length ? '' : 'none';
+      document.getElementById('decList').innerHTML = L.slice(0, 10).map(function(x){
+        var d = x.cree && x.cree.toDate ? x.cree.toDate() : new Date();
+        return '<div class="dec"><div><b>' + F(x.montant) + '</b><div class="d" style="color:#5d6d64;font-size:13px">' + d.toLocaleDateString('fr-FR') + ' ' + d.toLocaleTimeString('fr-FR', {hour:'2-digit', minute:'2-digit'}) + (x.ref ? ' · réf. ' + esc(x.ref) : '') + (x.statut === 'refuse' && x.motif ? '<br>' + esc(x.motif) : '') + '</div></div><span class="st ' + esc(x.statut) + '">' + (STXT[x.statut] || esc(x.statut)) + '</span></div>';
+      }).join('');
+    }, function(){});
+  };
   var py = document.getElementById('paye');
-  if (py) py.onclick = function(e){ e.preventDefault(); var v = Math.round(+document.getElementById('mt').value || 0); if (v <= 0){ document.getElementById('mt').focus(); return; }
-    location.href = wa('Bonjour ' + ENTREPRISE + ', c\'est ' + P.n + '. Je viens de payer ' + F(v).replace(/\u00a0/g, ' ') + (WAVE_LIEN ? ' par Wave' : '') + ' pour mon compte client. Merci de valider.'); };
+  if (py) py.onclick = function(e){
+    e.preventDefault();
+    var v = Math.round(+document.getElementById('mt').value || 0), ref = (document.getElementById('rf').value || '').trim().slice(0, 60), res = document.getElementById('payRes');
+    if (v <= 0){ document.getElementById('mt').focus(); return; }
+    py.style.pointerEvents = 'none'; py.textContent = 'Envoi…';
+    connecter().then(function(){
+      return DB.collection('declarations').add({nom:String(P.n).slice(0, 120), idc:String(P.i || '').slice(0, 60), montant:v, ref:ref, tel:'', cree:firebase.firestore.FieldValue.serverTimestamp(), statut:'attente', uid:ME.uid});
+    }).then(function(){
+      res.innerHTML = '<div class="ok-msg">Paiement de ' + F(v) + ' envoyé à ' + esc(ENTREPRISE) + '. Vous verrez ici sa confirmation, et vous recevrez votre reçu sur WhatsApp.</div>' + (tel ? '<a class="btn" style="margin-top:10px" href="' + msgWa(v, ref) + '">Prévenir aussi sur WhatsApp</a>' : '');
+      py.style.display = 'none'; afficherDecl();
+    }).catch(function(){
+      py.style.pointerEvents = ''; py.textContent = 'J\'ai payé : envoyer à ' + ENTREPRISE;
+      if (tel) location.href = msgWa(v, ref); else res.innerHTML = '<div class="note">Envoi impossible pour le moment. Réessayez dans un instant.</div>';
+    });
+  };
+  /* au retour sur la page : afficher l'état des paiements déjà déclarés depuis ce téléphone */
+  try { if (window.firebase && firebase.initializeApp && localStorage.getItem('moayes_decl') === '1') connecter().then(afficherDecl, function(){}); } catch(e){}
+  if (py) py.addEventListener('click', function(){ try { localStorage.setItem('moayes_decl', '1'); } catch(e){} });
   maj();
 })();
 </script>
