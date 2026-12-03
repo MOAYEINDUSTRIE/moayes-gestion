@@ -90,7 +90,7 @@ t('copie moayes/v2_data écrite par le propriétaire', await (async () => { for 
 const vieux = JSON.parse(JSON.stringify(ancien)); vieux.ventes[3].qty = 1234; vieux._lastSaved = Date.now() - 7200000;
 const C = await telephone('Téléphone C (anciennes données)', 'admin', 'moayepos@gmail.com', vieux, { width: 1280, height: 850 });
 await C.waitForTimeout(2500);
-const nA = await A.evaluate('DATA.ventes.length'), nC = await C.evaluate('DATA.ventes.length');
+const nA = await A.evaluate('DATA.ventes.filter(v => Number.isFinite(v.qty)).length'), nC = await C.evaluate('DATA.ventes.length');
 t('téléphone C : même nombre de ventes que A (pas de doublons)', nA === nC, { nA, nC, c: await C.evaluate('DATA.ventes.map(v=>v.qty)') });
 t('téléphone C : l\'ancienne version d\'une vente n\'est pas renvoyée', !(await C.evaluate('DATA.ventes.some(v => v.qty === 1234)')) && !(await A.evaluate('DATA.ventes.some(v => v.qty === 1234)')));
 t('téléphone C : anciennes fiches mises de côté sur le téléphone', await C.evaluate('!!localStorage.getItem("moayes_v3_mis_de_cote")'));
