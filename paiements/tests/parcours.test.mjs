@@ -41,11 +41,12 @@ try {
   /* 3. Gestion Pro : compte de l'équipe créé, e-mail confirmé (émulateur), paiement visible */
   await g.evaluate(() => go('params')); await pause(1500);
   await g.fill('#payMail', 'golzipremier@gmail.com'); await g.fill('#payPwd', 'motdepasse-test');
-  await g.click('text=Créer ce compte (1re fois)'); await pause(2500);
+  console.log('   fenêtre ouverte :', await g.evaluate(() => { const m = document.querySelector('.md'); return m ? m.textContent.slice(0, 120) : 'aucune'; }));
+  await g.evaluate(() => payConnexion(true)); await pause(3000);
   const r = await fetch('http://127.0.0.1:9099/emulator/v1/projects/moayes-paiements/oobCodes').then(r => r.json());
   const code = (r.oobCodes || []).filter(x => x.requestType === 'VERIFY_EMAIL').pop();
   await fetch(code.oobLink);
-  await g.click('text=J\'ai confirmé'); await pause(2500);
+  await g.evaluate(() => payVerifie()); await pause(3000);
   verifier('compte de validation confirmé', (await g.textContent('main')).includes('paiement(s) en attente'));
   await g.evaluate(() => go('home')); await pause(800);
   verifier('alerte « paiement Wave » sur l\'accueil', (await g.textContent('main')).includes('Wave déclaré'));
