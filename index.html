@@ -52,7 +52,13 @@ h1,h2,.serif{font-family:Fraunces,Georgia,serif;letter-spacing:-.01em}
 .sync.off{background:#eee;color:#777}.sync.err{background:var(--red1);color:var(--red)}
 /* bottom nav mobile */
 .bnav{display:none}
+#astBtn{position:fixed;right:16px;bottom:22px;z-index:40;width:58px;height:58px;border-radius:50%;border:0;background:var(--g7);color:#fff;font-size:26px;box-shadow:0 4px 14px rgba(23,63,47,.35);cursor:pointer}
+#astBtn:focus-visible{outline:3px solid var(--ocre);outline-offset:2px}
+@media print{#astBtn{display:none!important}}
+body.page-tournee #astBtn{display:none}
 @media (max-width:900px){
+  #astBtn{bottom:calc(84px + env(safe-area-inset-bottom));right:12px;width:54px;height:54px}
+
   .side{display:none}.main{margin-left:0;padding:0 12px calc(92px + env(safe-area-inset-bottom))}
   .bnav{display:flex;position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.96);backdrop-filter:blur(10px);border-top:1px solid var(--line);z-index:30;padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
   .bnav a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--muted);padding:2px 0;cursor:pointer;font-weight:600}
@@ -260,7 +266,7 @@ label.f{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-b
    charges, ajustements). Aucun solde saisi à la main.
    Format de données identique aux sauvegardes V30.
    ========================================================= */
-const VERSION = 'V3.3';
+const VERSION = 'V3.4';
 const LS_DATA = 'moayes_v2_data', LS_CFG = 'moayes_v2_cfg', LS_PIN = 'moayes_v2_pins', LS_TS = 'moayes_v2_ts';
 const FIREBASE_CONFIG = {
   apiKey:"AIzaSyCFIEAfd7ssJHbUWUYjCCqcgQ5HmUh9XFI", authDomain:"moayes-industrie.firebaseapp.com",
@@ -497,7 +503,7 @@ const PAGES = [
   ['etats','≡','États financiers'], ['previsions','➚','Prévisions & conseils'], ['journal','⌚','Journal & contrôle'], ['comptes','🔐','Comptes utilisateurs'], ['guide','?','Mode d\'emploi'], ['params','⚙','Paramètres']
 ];
 function allowed(p){ const r = ROLES[USER]; return r.pages === '*' || r.pages.includes(p); }
-function go(p, param){ if (!allowed(p)) p = homeOf(); PAGE = p; PARAM = param ?? null; render(); window.scrollTo(0,0); }
+function go(p, param){ if (!allowed(p)) p = homeOf(); PAGE = p; PARAM = param ?? null; render(); window.scrollTo(0,0); if (typeof astBouton === 'function') astBouton(); }
 function renderNav(){
   const items = PAGES.filter(p => allowed(p[0]));
   const cur = PAGE === 'client' ? 'clients' : PAGE;
@@ -673,7 +679,7 @@ VIEWS.tournee = () => {
   if (!TOUR) initTour();
   else { const have = new Set(TOUR.rows.map(r => r.id)), from = addDays(today(), -30);
     DATA.clients.filter(c => !have.has(c.id) && (c.cree || '') >= from).forEach(c => TOUR.rows.unshift({id:c.id, qty:0, paid:0, reg:0, lastQ:0, touched:false})); }
-  return header('Tournée du jour', 'Saisissez toutes les livraisons en une fois. Une ligne = un client.', `<button class="btn" onclick="bonLivraison(TOUR.date)">🧾 Bon de livraison</button>`) + `
+  return header('Tournée du jour', 'Saisissez toutes les livraisons en une fois. Une ligne = un client.', `<button class="btn p" onclick="assistant()">🎤 Dicter une ligne</button><button class="btn" onclick="bonLivraison(TOUR.date)">🧾 Bon de livraison</button>`) + `
   <div class="card" style="margin-bottom:12px"><div class="row">
     <div><label class="f">Date</label><input class="inp" type="date" id="tDate" value="${TOUR.date}" onchange="TOUR.date=this.value"></div>
     <div><label class="f">Paiement</label><select class="inp" id="tMode" onchange="TOUR.mode=this.value">${['Espèces','Mobile Money'].map(m=>`<option ${TOUR.mode===m?'selected':''}>${m}</option>`).join('')}</select></div>
@@ -2078,6 +2084,204 @@ function waRelance(id){
       : `${bj},\n\nNous vous informons qu'à la date du ${le}, votre compte client est soldé.\n${ent} vous remercie pour votre fidélité.\n\nCordialement,\n${ent}`;
   openExt(`https://wa.me/${waNum(c.tel)}?text=${encodeURIComponent(msg)}`);
 }
+/* ---------- ASSISTANT (V3.4) : écrire ou dicter une phrase, l'application comprend ----------
+   « Awa 10 pots payé », « Koffi 5 pots à crédit », « Awa a payé 5000 par Wave », « combien me doit Awa ? »,
+   « qui me doit ? », « stock », « ventes d'aujourd'hui », « ouvre la carte ». Tout est compris sur le téléphone,
+   sans service payant ; rien n'est enregistré sans confirmation. Sur la page Tournée, la phrase remplit la ligne du client. */
+const ast = s => String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[’']/g, ' ').replace(/[^a-z0-9.,\s-]/g, ' ').replace(/\s+/g, ' ').trim();
+const AST_NB = {zero:0,un:1,une:1,deux:2,trois:3,quatre:4,cinq:5,six:6,sept:7,huit:8,neuf:9,dix:10,onze:11,douze:12,treize:13,quatorze:14,quinze:15,seize:16,vingt:20,vingts:20,trente:30,quarante:40,cinquante:50,soixante:60};
+function astNombres(t){
+  /* « cinq mille » → 5000, « quatre-vingt-dix » → 90, « 5 000 » / « 5.000 » → 5000 */
+  t = t.replace(/(\d)[\s.,](?=\d{3}\b)/g, '$1').replace(/-/g, ' ');
+  const w = t.split(' '), out = []; let cur = null, tot = 0, prev = '';
+  const flush = () => { if (cur !== null || tot){ out.push(String(tot + (cur || 0))); } cur = null; tot = 0; };
+  for (const x of w){
+    if (x in AST_NB){ const v = AST_NB[x]; if (v === 20 && prev === 'quatre'){ cur = (cur || 0) - 4 + 80; } else cur = (cur || 0) + v; }
+    else if (x === 'cent' || x === 'cents'){ cur = (cur || 1) * 100; }
+    else if (x === 'mille'){ tot += (cur || 1) * 1000; cur = 0; }
+    else if (x === 'et' && cur !== null && cur > 0){ /* « vingt et un » */ }
+    else { flush(); out.push(x); }
+    prev = x;
+  }
+  flush();
+  return out.join(' ');
+}
+function astLev(a, b){ const m = a.length, n = b.length; if (!m || !n) return Math.max(m, n); let p = [...Array(n + 1).keys()]; for (let i = 1; i <= m; i++){ const q = [i]; for (let j = 1; j <= n; j++) q[j] = Math.min(p[j] + 1, q[j-1] + 1, p[j-1] + (a[i-1] === b[j-1] ? 0 : 1)); p = q; } return p[n]; }
+const AST_MOTS = new Set('vente vendu vends livre livraison livrer pot pots seau seaux a au aux de du des la le les l d pour avec et en par paye payes payee payer paie paiement verse versement regle reglement rembourse credit cash comptant espece especes wave mobile money om orange mtn moov dont avance reste fcfa francs franc f combien me doit dette dettes solde quel quelle est il elle mon ma compte client cliente madame monsieur mme mr m maman tantie tonton vieux enregistre ajoute note mets met fais faire aujourd hui hier ce cet matin soir donne donnes donner veut a fait sur relance relancer rappelle message envoie'.split(' '));
+function astClients(t){
+  const mots = t.split(' ').filter(x => x && !AST_MOTS.has(x) && !/^\d/.test(x) && x.length > 1);
+  if (!mots.length) return [];
+  return DATA.clients.map(c => {
+    const nt = ast(c.nom).split(' ').filter(x => x.length > 1); let sc = 0;
+    if (nt.length && t.includes(nt.join(' '))) sc = 1;
+    else nt.forEach(a => mots.forEach(b => { const d = astLev(a, b), r = 1 - d / Math.max(a.length, b.length); if (r >= 0.75 || (b.length >= 3 && a.startsWith(b))) sc = Math.max(sc, r >= 0.75 ? r * 0.95 : 0.7); }));
+    return {c, sc};
+  }).filter(x => x.sc >= 0.7).sort((a,b) => b.sc - a.sc || a.c.nom.length - b.c.nom.length);
+}
+function astComprendre(brut){
+  const t = astNombres(ast(brut)), N = (t.match(/\d+(?:[.,]\d+)?/g) || []).map(x => +x.replace(',', '.'));
+  const pots = (t.match(/(\d+)\s*(?:pots?|seaux?)\b/) || [])[1];
+  const mm = /\b(wave|mobile|money|om|orange|mtn|moov)\b/.test(t) ? 'Mobile Money' : 'Espèces';
+  const PAGESV = {carte:'carte', itineraire:'carte', tournee:'tournee', client:'clients', clients:'clients', vente:'ventes', ventes:'ventes', production:'production', stock:'stock', tresorerie:'tresorerie', caisse:'tresorerie', rapport:'rapports', rapports:'rapports', reglement:'reglements', reglements:'reglements', achat:'achats', achats:'achats', charges:'charges', parametres:'params', accueil:'home'};
+  const nav = t.match(/\b(ouvre|ouvrir|va|aller|affiche|afficher|montre|voir)\b.*?\b(carte|itineraire|tournee|clients?|ventes?|production|stock|tresorerie|caisse|rapports?|reglements?|achats?|charges|parametres|accueil)\b/);
+  if (nav && !pots) return {type:'nav', page:PAGESV[nav[2]]};
+  if (/qui (me |nous )?doi[tv]|qui sont (mes|les) (debiteurs|clients qui doivent)|liste des (dettes|credits)|clients? qui doivent|les dettes/.test(t)) return {type:'dettes'};
+  if (/\bstock\b|reste (combien )?de pots|combien de pots (il )?(reste|en stock)/.test(t) && !pots) return {type:'stock'};
+  if (/(combien|total|chiffre|ventes?|vendu).*(aujourd hui|hier|semaine|mois)|(aujourd hui|hier|ce mois|cette semaine).*(vendu|ventes?)/.test(t) && !pots){
+    const per = /hier/.test(t) ? 'hier' : /semaine/.test(t) ? 'semaine' : /mois/.test(t) ? 'mois' : 'jour'; return {type:'ventes', per};
+  }
+  const C = astClients(t);
+  if (/relanc|rappelle/.test(t)) return {type:'relance', C};
+  if (!pots && /(combien|solde|dette|doit|reste a payer)/.test(t) && !/(a paye|paye|verse|regle|rembourse)/.test(t.replace(/combien.*doit/, ''))) return {type:'solde', C};
+  if (pots){
+    const q = +pots;
+    let enc = null; const m = q * CFG.prix;
+    const sansPots = t.replace(/(\d+)\s*(?:pots?|seaux?)\b/, ' ');
+    const avant = sansPots.match(/(?:dont|avance|paye|payes|payee|verse|donne|regle)\s*(?:de\s*)?(\d+)/), apres = sansPots.match(/(\d+)\s*(?:f\b|francs?\b|fcfa\b)?\s*(?:paye|payes|payee|verse|donne|d avance|en avance|regle)/);
+    const reste = sansPots.match(/(?:doit|reste|restant)(?:\s*(?:encore|a payer|de))*\s*(\d+)/);
+    if (reste) enc = Math.max(0, m - +reste[1]);
+    else if (avant) enc = +avant[1];
+    else if (apres) enc = +apres[1];
+    else if (/moitie/.test(t)) enc = Math.round(m / 2);
+    else if (/credit|pas paye|n a pas paye|sans payer|a payer plus tard|doit/.test(t)) enc = 0;
+    else if (/paye|cash|comptant|espece|wave|regle|tout paye|solde/.test(t)) enc = m;
+    const date = /\bhier\b/.test(t) ? addDays(today(), -1) : /avant hier/.test(t) ? addDays(today(), -2) : today();
+    return {type:'vente', C, qty:q, enc, mode:mm, date};
+  }
+  if (/(paye|paie|verse|versement|regle|reglement|rembourse|donne|envoye)/.test(t) && N.length){
+    const montant = Math.max(...N.filter(n => n >= 25)); if (isFinite(montant) && montant > 0) return {type:'reglement', C, montant, mode:mm, date:/avant hier/.test(t) ? addDays(today(), -2) : /\bhier\b/.test(t) ? addDays(today(), -1) : today()};
+  }
+  if (C.length && N.length){ return {type:'flou', C}; }
+  if (C.length && !N.length && t.split(' ').length <= 4) return {type:'solde', C}; // juste un nom : on donne son solde
+  return {type:'inconnu'};
+}
+let AST = null;
+function astDire(txt){ try { if (window.speechSynthesis && CFG.astVoix !== false){ speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(txt.replace(/<[^>]+>/g, '').replace(/ /g, ' ')); u.lang = 'fr-FR'; speechSynthesis.speak(u); } } catch(e){} }
+function assistant(txt){
+  AST = {txt:txt||'', res:null};
+  modal(`<h2>🎤 Assistant</h2>
+    <p class="small muted" style="margin:4px 0 10px">Dites ou écrivez une phrase. Exemples : <i>« Awa 10 pots payé »</i>, <i>« Koffi 5 pots à crédit »</i>, <i>« Awa a payé 5000 par Wave »</i>, <i>« combien me doit Awa ? »</i>, <i>« qui me doit ? »</i>, <i>« stock »</i>.</p>
+    <div class="row" style="gap:8px;align-items:stretch"><input class="inp" id="astTxt" style="flex:1;font-size:17px" placeholder="Ex. Awa 10 pots payé" value="${esc(AST.txt)}" onkeydown="if(event.key==='Enter')astLancer()" autocomplete="off"><button class="btn" id="astMic" onclick="astMicro()" aria-label="Parler" style="font-size:20px;min-width:52px">🎤</button><button class="btn p" onclick="astLancer()">OK</button></div>
+    <div class="small muted" id="astEtat" style="margin-top:6px">${PAGE === 'tournee' ? 'Page Tournée : la phrase remplit la ligne du client, puis touchez « Enregistrer la tournée ».' : ''}</div>
+    <div id="astRes" style="margin-top:12px"></div>
+    <div class="act"><button class="btn" onclick="closeModal()">Fermer</button></div>`);
+  setTimeout(() => { const e = $('#astTxt'); if (e){ e.focus(); if (AST.txt) astLancer(); } }, 60);
+}
+function astMicro(){
+  const etat = $('#astEtat'), inp = $('#astTxt');
+  if (AB && typeof AB.ecouter === 'function'){ window.__voix = t => { if (t === null){ etat.textContent = "La reconnaissance vocale n'est pas installée : utilisez le micro du clavier."; return; } if (!t) { etat.textContent = 'Je n\'ai rien entendu. Réessayez.'; return; } inp.value = t; astLancer(); }; AB.ecouter(); return; }
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR){ etat.textContent = 'Touchez la case puis le micro 🎤 du clavier pour dicter.'; inp.focus(); return; }
+  try {
+    const r = new SR(); r.lang = 'fr-FR'; r.interimResults = true; r.maxAlternatives = 1;
+    $('#astMic').textContent = '🔴'; etat.textContent = 'Je vous écoute…';
+    r.onresult = e => { let t = ''; for (let i = 0; i < e.results.length; i++) t += e.results[i][0].transcript; inp.value = t; if (e.results[e.results.length-1].isFinal){ r.stop(); astLancer(); } };
+    r.onerror = e => { etat.textContent = e.error === 'not-allowed' ? 'Micro refusé : autorisez le micro pour ce site.' : 'Je n\'ai pas compris. Réessayez ou écrivez.'; };
+    r.onend = () => { const m = $('#astMic'); if (m) m.textContent = '🎤'; };
+    r.start();
+  } catch(e){ etat.textContent = 'Micro indisponible : écrivez la phrase.'; }
+}
+const astClair = C => C && C.length && (C.length === 1 || C[0].sc - C[1].sc > 0.15);
+function astChoixClient(C){
+  const liste = `<datalist id="astCL">${DATA.clients.map(c => `<option value="${esc(c.nom)}">`).join('')}</datalist>`;
+  if (!C || !C.length) return `<label class="f" for="astC">Client</label><input class="inp" id="astC" list="astCL" placeholder="Nom du client">${liste}<div class="small" style="color:var(--red)">Je n'ai pas reconnu le client : choisissez-le.</div>`;
+  if (astClair(C)) return `<label class="f" for="astC">Client${C[0].sc < 1 ? ' <span class="small muted">(reconnu : vérifiez)</span>' : ''}</label><input class="inp" id="astC" list="astCL" value="${esc(C[0].c.nom)}">${liste}`;
+  return `<label class="f" for="astC">Plusieurs clients possibles : lequel ?</label><select class="inp" id="astC"><option value="">— choisissez —</option>${C.slice(0,6).map(x => `<option>${esc(x.c.nom)}</option>`).join('')}</select>`;
+}
+function astClientChoisi(){ const v = ($('#astC') || {}).value || ''; return DATA.clients.find(c => norm(c.nom) === norm(v)) || null; }
+function astLancer(){
+  const t = ($('#astTxt') || {}).value || ''; if (!t.trim()) return;
+  const r = astComprendre(t), el = $('#astRes'); AST = {txt:t, res:r};
+  const ok = (h, dire) => { el.innerHTML = `<div class="alert">${h}</div>`; if (dire) astDire(dire); };
+  if (r.type === 'nav'){ if (!allowed(r.page)){ ok('Cette page n\'est pas accessible avec votre rôle.'); return; } closeModal(); go(r.page); return; }
+  if (r.type === 'stock'){ const K = calc(), pots = Math.max(0, K.stockKg / CFG.poids); ok(`Stock : <b>${F(pots)} pots</b> d'attiéké (${F(K.stockKg)} kg) et <b>${F(K.stockSacs)} sacs</b> de manioc.`, `Il reste ${F(pots)} pots d'attiéké et ${F(K.stockSacs)} sacs de manioc.`); return; }
+  const voitClients = allowed('clients') || allowed('reglements');
+  if ((r.type === 'dettes' || r.type === 'solde' || r.type === 'relance') && !voitClients){ ok('Votre rôle ne donne pas accès aux comptes des clients.'); return; }
+  if (r.type === 'ventes' && !allowed('ventes') && !allowed('tournee') && !isMgr()){ ok('Votre rôle ne donne pas accès aux ventes.'); return; }
+  if (r.type === 'dettes'){ const L = DATA.clients.map(c => ({c, cr:creditOf(c.id)})).filter(x => x.cr > 0).sort((a,b) => b.cr - a.cr), tot = L.reduce((s,x) => s + x.cr, 0);
+    ok(L.length ? `<b>${L.length} client${L.length > 1 ? 's' : ''}</b> vous doivent <b>${FC(tot)}</b> :<ol style="margin:6px 0 0 20px">${L.slice(0,10).map(x => `<li>${esc(x.c.nom)} : <b>${FC(x.cr)}</b></li>`).join('')}</ol>${L.length > 10 ? '<div class="small muted">… et ' + (L.length - 10) + ' autres (page Clients).</div>' : ''}` : 'Personne ne vous doit d\'argent. 👍', L.length ? `${L.length} clients vous doivent ${F(tot)} francs. Le premier est ${L[0].c.nom}, avec ${F(L[0].cr)} francs.` : 'Personne ne vous doit d\'argent.'); return; }
+  if (r.type === 'ventes'){
+    const t0 = today(), d1 = r.per === 'hier' ? addDays(t0, -1) : r.per === 'semaine' ? addDays(t0, -6) : r.per === 'mois' ? ym(t0) + '-01' : t0, d2 = r.per === 'hier' ? d1 : t0;
+    if (!isMgr() && r.per !== 'jour'){ ok('Seuls la directrice et le propriétaire voient les totaux sur plusieurs jours.'); return; }
+    const V = DATA.ventes.filter(v => v.date >= d1 && v.date <= d2), pots = V.reduce((s,v) => s + num(v.qty), 0), mt = V.reduce((s,v) => s + num(v.montant), 0), en = V.reduce((s,v) => s + enc(v), 0);
+    const lib = {jour:"aujourd'hui", hier:'hier', semaine:'ces 7 derniers jours', mois:'ce mois-ci'}[r.per];
+    ok(`Ventes ${lib} : <b>${F(pots)} pots</b> pour <b>${FC(mt)}</b>, dont ${FC(en)} encaissés et ${FC(mt - en)} à crédit (${V.length} livraison${V.length > 1 ? 's' : ''}).`, `${lib}, ${F(pots)} pots vendus pour ${F(mt)} francs, dont ${F(mt - en)} à crédit.`); return; }
+  if (r.type === 'solde' || r.type === 'relance'){
+    if (!r.C.length){ ok('Je n\'ai pas reconnu le client. Dites son nom tel qu\'il est enregistré.'); return; }
+    const c = r.C[0].c, cr = creditOf(c.id), txt = cr > 0 ? `${c.nom} vous doit ${FC(cr)}.` : cr < 0 ? `${c.nom} a une avance de ${FC(-cr)}.` : `${c.nom} est à jour.`;
+    ok(`<b>${esc(txt)}</b>${r.C.length > 1 && r.C[1].sc >= r.C[0].sc - 0.1 ? `<div class="small muted">Autre possibilité : ${esc(r.C[1].c.nom)} (${FC(creditOf(r.C[1].c.id))}).</div>` : ''}<div class="row" style="gap:8px;margin-top:8px">${c.tel ? `<button class="btn sm p" onclick="closeModal();waRelance('${c.id}')">📲 ${cr > 0 ? 'Relancer' : 'Message'} sur WhatsApp</button>` : ''}<button class="btn sm" onclick="closeModal();go('client','${c.id}')">Voir la fiche</button></div>`, txt.replace(/ F/g, ' francs'));
+    if (r.type === 'relance' && c.tel && astClair(r.C)){ closeModal(); waRelance(c.id); }
+    return; }
+  if (r.type === 'vente'){
+    if (!allowed('ventes') && !allowed('tournee')){ ok('Votre rôle ne permet pas d\'enregistrer des ventes.'); return; }
+    const m = r.qty * CFG.prix;
+    el.innerHTML = `<div class="card" style="padding:12px"><h3 style="margin-bottom:6px">${PAGE === 'tournee' ? 'Ligne de tournée' : 'Vente'}</h3>${astChoixClient(r.C)}
+      <div class="fg" style="margin-top:8px"><div><label class="f" for="astQ">Pots</label><input class="inp" id="astQ" type="number" inputmode="numeric" value="${r.qty}" oninput="astMaj()"></div>
+      <div><label class="f" for="astP">Payé maintenant (F)</label><input class="inp" id="astP" type="number" inputmode="numeric" value="${r.enc === null ? '' : Math.min(r.enc, m)}" placeholder="0 = à crédit"></div>
+      <div><label class="f" for="astM">Mode</label><select class="inp" id="astM">${['Espèces','Mobile Money'].map(x => `<option ${x === r.mode ? 'selected' : ''}>${x}</option>`).join('')}</select></div>
+      ${PAGE === 'tournee' ? '' : `<div><label class="f" for="astD">Date</label><input class="inp" id="astD" type="date" value="${r.date || today()}"></div>`}</div>
+      <div class="small muted" id="astTot" style="margin-top:6px">Montant : ${FC(m)} (${FC(CFG.prix)} le pot)${r.enc === null ? ' · <b style="color:var(--red)">payé ou à crédit ? indiquez le montant payé</b>' : ''}</div>
+      <div class="row" style="gap:8px;margin-top:10px"><button class="btn p" onclick="astConfirmerVente()">✓ Confirmer</button></div></div>`;
+    astDire(`${r.qty} pots${r.C[0] ? ' pour ' + r.C[0].c.nom : ''}, ${r.enc === null ? 'payé ou à crédit ?' : r.enc === 0 ? 'à crédit' : 'payé ' + F(Math.min(r.enc, m)) + ' francs'}. Confirmez.`);
+    return; }
+  if (r.type === 'reglement'){
+    if (!allowed('reglements') && !allowed('tournee') && !allowed('client')){ ok('Votre rôle ne permet pas d\'enregistrer des règlements.'); return; }
+    el.innerHTML = `<div class="card" style="padding:12px"><h3 style="margin-bottom:6px">Règlement de dette</h3>${astChoixClient(r.C)}
+      <div class="fg" style="margin-top:8px"><div><label class="f" for="astR">Montant reçu (F)</label><input class="inp" id="astR" type="number" inputmode="numeric" value="${r.montant}"></div>
+      <div><label class="f" for="astM">Mode</label><select class="inp" id="astM">${['Espèces','Mobile Money'].map(x => `<option ${x === r.mode ? 'selected' : ''}>${x}</option>`).join('')}</select></div>
+      ${PAGE === 'tournee' ? '' : `<div><label class="f" for="astD">Date</label><input class="inp" id="astD" type="date" value="${r.date || today()}"></div>`}</div>
+      ${r.C[0] ? `<div class="small muted" style="margin-top:6px">${esc(r.C[0].c.nom)} doit actuellement ${FC(creditOf(r.C[0].c.id))}.</div>` : ''}
+      <div class="row" style="gap:8px;margin-top:10px"><button class="btn p" onclick="astConfirmerReglement()">✓ Confirmer</button></div></div>`;
+    astDire(`Règlement de ${F(r.montant)} francs${r.C[0] ? ' pour ' + r.C[0].c.nom : ''}. Confirmez.`);
+    return; }
+  if (r.type === 'flou'){ ok(`J'ai reconnu <b>${esc(r.C[0].c.nom)}</b>, mais pas l'opération. Précisez « pots » pour une vente (« ${esc(r.C[0].c.nom)} 10 pots payé ») ou « a payé » pour un règlement.`); return; }
+  ok('Je n\'ai pas compris. Exemples : « Awa 10 pots payé », « Koffi 5 pots à crédit », « Awa a payé 5000 », « combien me doit Awa », « qui me doit », « stock », « ventes d\'aujourd\'hui », « ouvre la carte ».', 'Je n\'ai pas compris. Essayez par exemple : Awa, dix pots, payé.');
+}
+function astMaj(){ const q = Math.max(0, Math.round(num(($('#astQ')||{}).value))), e = $('#astTot'); if (e) e.innerHTML = `Montant : ${FC(q * CFG.prix)} (${FC(CFG.prix)} le pot)`; }
+function astConfirmerVente(){
+  const c = astClientChoisi(); if (!c){ toast('Choisissez le client'); return; }
+  const q = Math.round(num($('#astQ').value)), pv = $('#astP').value.trim(), mode = $('#astM').value;
+  if (q <= 0){ toast('Nombre de pots invalide'); return; }
+  if (pv === ''){ toast('Indiquez le montant payé (0 si à crédit)'); $('#astP').focus(); return; }
+  const m = q * CFG.prix, e = Math.max(0, Math.min(num(pv), m));
+  if (PAGE === 'tournee' && TOUR){
+    let r = TOUR.rows.find(x => x.id === c.id); if (!r){ r = {id:c.id, qty:0, paid:0, reg:0, lastQ:0, touched:false}; TOUR.rows.unshift(r); }
+    r.qty = q; r.paid = e; r.touched = true;
+    closeModal(); drawTour();
+    toast(`${c.nom} : ${q} pots, ${e >= m ? 'payé' : e > 0 ? FC(e) + ' payés' : 'à crédit'}.${e > 0 && mode !== TOUR.mode ? ' Attention : la tournée est en « ' + TOUR.mode + ' » pour toutes les lignes.' : ''} Touchez « Enregistrer la tournée » à la fin.`); return;
+  }
+  const dt = (($('#astD') || {}).value) || today();
+  const faire = () => {
+    const o = {date:dt, client:c.nom, idClient:c.id, canal:c.type||'Restaurant', produit:'ATTIEKE', qty:q, prix:CFG.prix, poids:CFG.poids, montant:m, montantBrut:m, remiseType:'', remiseValeur:0, remiseMontant:0, remiseMotif:'', remiseUser:'', user:'GOLI — '+ROLES[USER].name, heure:nowH(), encaisse:e, mode, paye:e > 0 ? 'O' : 'N', livreur:'', obs:'Saisie par l\'assistant'};
+    const l = lotAutoFixe(o.date); if (l){ o.lot = l; o.lotEstime = true; }
+    if (q * CFG.poids > calc().stockKg + 0.01) audit('ventes','vente sur stock insuffisant','',`${c.nom} · ${q} pots`,c.id);
+    DATA.ventes.push(o); audit('ventes','vente (assistant)','',`${c.nom} · ${q} pots · payé ${e}`,c.id);
+    save(); closeModal(); render(); toast(`✅ Vente enregistrée : ${c.nom}, ${q} pots`); astDire(`Vente enregistrée. ${c.nom} doit maintenant ${F(Math.max(0, creditOf(c.id)))} francs.`);
+    proposerRecus([{id:c.id, date:o.date, qty:q, montant:m, paye:e}]);
+  };
+  if (q * CFG.poids > calc().stockKg + 0.01) confirmBox(`Le stock calculé (${F(Math.max(0, calc().stockKg / CFG.poids))} pots) est inférieur à cette vente (${q} pots). Une production n'a peut-être pas été saisie. Enregistrer quand même ?`, faire, 'Enregistrer');
+  else faire();
+}
+function astConfirmerReglement(){
+  const c = astClientChoisi(); if (!c){ toast('Choisissez le client'); return; }
+  const v = Math.round(num($('#astR').value)), mode = $('#astM').value; if (v <= 0){ toast('Montant invalide'); return; }
+  if (PAGE === 'tournee' && TOUR){
+    let r = TOUR.rows.find(x => x.id === c.id); if (!r){ r = {id:c.id, qty:0, paid:0, reg:0, lastQ:0, touched:false}; TOUR.rows.unshift(r); }
+    r.reg = v; closeModal(); drawTour(); toast(`${c.nom} : dette réglée ${FC(v)}. Touchez « Enregistrer la tournée » à la fin.`); return;
+  }
+  const cr = creditOf(c.id), dt = (($('#astD') || {}).value) || today();
+  const enreg = () => { DATA.reglements.push({date:dt, client:c.nom, idClient:c.id, montant:v, creditAvant:cr, creditApres:cr - v, mode, obs:'Saisi par l\'assistant', heure:nowH(), user:'GOLI — '+ROLES[USER].name});
+    audit('reglements','règlement (assistant)','',`${c.nom} · ${v}`,c.id); save(); render(); toast(`✅ ${FC(v)} encaissés pour ${c.nom}`); astDire(`${F(v)} francs encaissés. ${c.nom} doit maintenant ${F(Math.max(0, creditOf(c.id)))} francs.`); proposerRecus([{id:c.id, date:dt, reg:v}]); };
+  closeModal();
+  if (v > Math.max(cr, 0)) confirmBox(`${esc(c.nom)} ne doit que <b>${FC(Math.max(cr, 0))}</b>. Enregistrer <b>${FC(v)}</b> quand même ?`, enreg, 'Enregistrer'); else enreg();
+}
+function astBouton(){
+  document.body.classList.toggle('page-tournee', PAGE === 'tournee');
+  let b = document.getElementById('astBtn');
+  if (!b){ b = document.createElement('button'); b.id = 'astBtn'; b.type = 'button'; b.setAttribute('aria-label', 'Assistant : parler ou écrire'); b.title = 'Assistant'; b.textContent = '🎤'; b.onclick = () => assistant(); document.body.appendChild(b); }
+  b.style.display = USER ? '' : 'none';
+}
+
 /* ---------- PAIEMENTS WAVE DÉCLARÉS PAR LES CLIENTS (V3.3) ----------
    Le client paie avec le lien Wave de son espace client puis touche « J'ai payé » : la déclaration arrive dans le projet
    Firebase séparé « moayes-paiements » (règles dans paiements/firestore.rules). Le propriétaire ou la directrice,
@@ -2942,7 +3146,7 @@ function refreshPins(){
     }).catch(e => { PIN_DIAG = 'codes en ligne inaccessibles : ' + fbShort(e); return false; });
   return Promise.race([lire, new Promise(ok => setTimeout(() => { if (!PIN_DIAG) PIN_DIAG = 'pas de réponse du serveur'; ok(false); }, 6000))]);
 }
-function logout(){ sessionStorage.removeItem('moayes_v2_user'); sessionStorage.removeItem('moayes_v2_lh'); USER = null; loginScreen(); }
+function logout(){ sessionStorage.removeItem('moayes_v2_user'); sessionStorage.removeItem('moayes_v2_lh'); USER = null; astBouton(); loginScreen(); }
 function changePin(role){
   form('Nouveau code · ' + ROLES[role].name, [{k:'a', label:'Nouveau code (4 à 8 chiffres)', type:'password'}, {k:'b', label:'Confirmer', type:'password'}], v => {
     if (!/^\d{4,8}$/.test(v.a) || v.a !== v.b){ toast('Codes invalides ou différents'); return false; }
@@ -2959,6 +3163,7 @@ function start(){
   if (CFG.fbAuto) fbListen();
   sbStart();
   setTimeout(payInit, 1500);
+  astBouton();
   checkDefaultPins();
   clearInterval(window._waT);
   window._waT = setInterval(() => {

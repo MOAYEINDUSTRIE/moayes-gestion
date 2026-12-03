@@ -18,6 +18,9 @@ import android.print.PrintAttributes;
 import android.print.PrintDocumentAdapter;
 import android.print.PrintManager;
 import android.provider.MediaStore;
+import android.speech.RecognizerIntent;
+import org.json.JSONObject;
+import java.util.ArrayList;
 import android.util.Base64;
 import android.view.View;
 import android.view.Window;
@@ -50,6 +53,7 @@ public class MainActivity extends Activity {
     private static final int REQ_FILE = 41;
     private static final int REQ_STORAGE = 42;
     private static final int REQ_GEO = 43;
+    private static final int REQ_VOIX = 44;
     private GeolocationPermissions.Callback geoCallback;
     private String geoOrigin;
 
@@ -151,6 +155,16 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_VOIX) {
+            /* Assistant vocal (V3.4) : le texte reconnu par Android est rendu à la page */
+            String txt = "";
+            if (resultCode == RESULT_OK && data != null) {
+                ArrayList<String> r = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
+                if (r != null && !r.isEmpty() && r.get(0) != null) txt = r.get(0);
+            }
+            web.evaluateJavascript("window.__voix && window.__voix(" + JSONObject.quote(txt) + ")", null);
+            return;
+        }
         if (requestCode != REQ_FILE || fileCallback == null) return;
         Uri[] res = null;
         if (resultCode == RESULT_OK && data != null && data.getData() != null) res = new Uri[]{data.getData()};
@@ -270,6 +284,14 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void openExternal(String url) { runOnUiThread(() -> MainActivity.this.openExternal(url)); }
         @JavascriptInterface public void printHtml(String html, String title) { runOnUiThread(() -> MainActivity.this.printHtml(html, title)); }
         @JavascriptInterface public void reload() { runOnUiThread(() -> web.loadUrl(APP_URL)); }
-        @JavascriptInterface public String version() { return "2.5"; }
+        @JavascriptInterface public String version() { return "3.4"; }
+        @JavascriptInterface public void ecouter() { runOnUiThread(() -> {
+            Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+            i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+            i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "fr-FR");
+            i.putExtra(RecognizerIntent.EXTRA_PROMPT, "Parlez : « Awa 10 pots payé »");
+            try { startActivityForResult(i, REQ_VOIX); }
+            catch (ActivityNotFoundException e) { web.evaluateJavascript("window.__voix && window.__voix(null)", null); }
+        }); }
     }
 }
