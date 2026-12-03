@@ -260,7 +260,7 @@ label.f{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-b
    charges, ajustements). Aucun solde saisi à la main.
    Format de données identique aux sauvegardes V30.
    ========================================================= */
-const VERSION = 'V3.2';
+const VERSION = 'V3.3';
 const LS_DATA = 'moayes_v2_data', LS_CFG = 'moayes_v2_cfg', LS_PIN = 'moayes_v2_pins', LS_TS = 'moayes_v2_ts';
 const FIREBASE_CONFIG = {
   apiKey:"AIzaSyCFIEAfd7ssJHbUWUYjCCqcgQ5HmUh9XFI", authDomain:"moayes-industrie.firebaseapp.com",
@@ -547,7 +547,7 @@ function cardTables(root){
 
 /* ---------- modales & toasts ---------- */
 function modal(html){ $('#layer').innerHTML = `<div class="ov" onclick="if(event.target===this)closeModal()"><div class="md">${html}</div></div>`; }
-function closeModal(){ $('#layer').innerHTML = ''; if (!USER && typeof loginScreen === 'function') loginScreen(); }
+function closeModal(){ window._payOuvert = false; $('#layer').innerHTML = ''; if (!USER && typeof loginScreen === 'function') loginScreen(); }
 let toastT; function toast(m){ clearTimeout(toastT); let t = $('.toast'); if (!t){ t = document.createElement('div'); t.className='toast'; document.body.appendChild(t); } t.textContent = m; t.style.display='block'; toastT = setTimeout(() => t.style.display='none', 2600); }
 function confirmBox(msg, onYes, yesLabel){
   window._cy = onYes;
@@ -596,6 +596,7 @@ VIEWS.home = () => {
   if (pc >= 60) al.push(['r', `${pc} % des ventes du mois sont à crédit. Trésorerie sous tension.`]);
   const gros = DATA.clients.filter(c => creditOf(c.id) >= CFG.seuilCredit);
   if (gros.length) al.push(['', `${gros.length} client(s) au-dessus de ${FC(CFG.seuilCredit)} de crédit : ${gros.map(c=>esc(c.nom)).join(', ')}.`]);
+  if (isMgr() && payNb()) al.push(['r', `💳 ${payNb()} paiement${payNb() > 1 ? 's' : ''} Wave déclaré${payNb() > 1 ? 's' : ''} par des clients à traiter (${FC(PAYW.concat(payOrphelins()).reduce((t,x) => t + num(x.montant), 0))}). <a style="text-decoration:underline;cursor:pointer" onclick="payListe()">Vérifier et valider</a>`]);
   if (USER==='admin' && WEAK.length) al.push(['r', `Codes d'accès encore par défaut : ${WEAK.join(', ')}. <a style="text-decoration:underline;cursor:pointer" onclick="go('params')">Les changer</a>.`]);
   const lastEx = localStorage.getItem('moayes_v2_lastExport');
   if (USER==='admin' && (!lastEx || lastEx < addDays(today(), -7))) al.push(['', `${lastEx ? 'Dernière sauvegarde téléchargée le ' + fmtD(lastEx) : 'Aucune sauvegarde téléchargée sur ce téléphone'}. <a style="text-decoration:underline;cursor:pointer" onclick="backupDrive()">☁ Sauvegarder vers Drive</a> (1 fois par semaine, le dimanche).`]);
@@ -1704,7 +1705,7 @@ VIEWS.reglements = () => {
   const L = DATA.reglements.map((r,i)=>({r,i})).filter(x => ym(x.r.date) === RGM).sort((a,b) => (a.r.date+(a.r.heure||'')) < (b.r.date+(b.r.heure||'')) ? 1 : -1);
   const t = L.reduce((s,x)=>s+num(x.r.montant),0);
   const allM = [...new Set([ym(today()), ...DATA.reglements.map(r=>ym(r.date))])].filter(Boolean).sort().reverse();
-  return header('Règlements', `Dettes encaissées · ${fmtM(RGM)} : ${FC(t)} en ${L.length} paiements`, `<button class="btn p" onclick="regPick()">+ Encaisser une dette</button>`) + `
+  return header('Règlements', `Dettes encaissées · ${fmtM(RGM)} : ${FC(t)} en ${L.length} paiements`, `${isMgr() ? `<button class="btn" onclick="payListe()">💳 Paiements Wave${payNb() ? ' (' + payNb() + ')' : ''}</button>` : ''}<button class="btn p" onclick="regPick()">+ Encaisser une dette</button>`) + `
   <div class="row" style="margin-bottom:12px"><select class="inp" style="max-width:170px" onchange="RGM=this.value;render()">${allM.map(x=>`<option value="${x}" ${x===RGM?'selected':''}>${fmtM(x)}</option>`).join('')}</select></div>
   <div class="card"><div class="tw"><table><tr><th>Date</th><th>Client</th><th class="n">Montant</th><th>Mode</th><th class="n">Doit encore</th><th></th></tr>
   ${L.map(x => { const id = K.keyOf(x.r), ok = !!clientById(id); return `<tr ${ok?`class="click" onclick="go('client','${id}')"`:''}><td>${fmtD(x.r.date)} <span class="small muted">${esc(x.r.heure||'')}</span></td><td>${esc(x.r.client)}</td><td class="n up"><b>${FC(x.r.montant)}</b></td><td class="small">${esc(x.r.mode||'')}</td><td class="n">${ok?FC(creditOf(id)):'—'}</td><td class="n">${isMgr()?`<button class="btn sm d" onclick="event.stopPropagation();delItem('reglements',${x.i})">✕</button>`:''}</td></tr>`; }).join('') || '<tr><td colspan="6" class="empty">Aucun règlement ce mois</td></tr>'}
@@ -1944,6 +1945,7 @@ VIEWS.params = () => {
       <div><label class="f">Lien de l'espace client dans les reçus WhatsApp</label><select class="inp" onchange="CFG.recuLien=this.value==='oui';saveCfg()"><option value="oui" ${CFG.recuLien!==false?'selected':''}>Oui, ajouter le lien</option><option value="non" ${CFG.recuLien===false?'selected':''}>Non</option></select></div>
     </div>
   </div>
+  ${isMgr() ? `<div class="card" style="margin-bottom:14px"><h3>💳 Paiements Wave déclarés par les clients</h3>${payCarteParams()}</div>` : ''}
   <div class="card"><h3>Synchronisation Firebase</h3>
     <div class="alert">Les données de l'application sont dans <b>moayes/v2_data</b>. L'ancien espace de la V30 (<b>moayes/data</b>) est conservé en archive et n'est plus utilisé.</div>
     <label class="f">Emplacement</label>
@@ -2076,6 +2078,125 @@ function waRelance(id){
       : `${bj},\n\nNous vous informons qu'à la date du ${le}, votre compte client est soldé.\n${ent} vous remercie pour votre fidélité.\n\nCordialement,\n${ent}`;
   openExt(`https://wa.me/${waNum(c.tel)}?text=${encodeURIComponent(msg)}`);
 }
+/* ---------- PAIEMENTS WAVE DÉCLARÉS PAR LES CLIENTS (V3.3) ----------
+   Le client paie avec le lien Wave de son espace client puis touche « J'ai payé » : la déclaration arrive dans le projet
+   Firebase séparé « moayes-paiements » (règles dans paiements/firestore.rules). Le propriétaire ou la directrice,
+   connectés avec un e-mail autorisé et confirmé, vérifient dans Wave Business et valident : le règlement est enregistré,
+   le solde baisse et le reçu WhatsApp part. Le projet moayes-industrie et ses règles ne sont pas touchés. */
+const PAY_CFG = {apiKey:'AIzaSyBXfEipHN-t93zn01PmufGodJXeYc0YBCE', authDomain:'moayes-paiements.firebaseapp.com', projectId:'moayes-paiements', storageBucket:'moayes-paiements.firebasestorage.app', messagingSenderId:'1077871656780', appId:'1:1077871656780:web:3020267e10afd74e7c99e9'};
+const PAY_EQUIPE = ['golzipremier@gmail.com', 'moayepos@gmail.com'];
+let PAYW = [], PAYV = [], PAYAPP = null, PAYUSER = null, PAYUNSUB = null, PAYUNSUB2 = null, PAYERR = '';
+/* déclarations validées dont le règlement n'existe pas sur cet appareil (onglet fermé au mauvais moment, synchro) */
+const payOrphelins = () => PAYV.filter(x => !DATA.reglements.some(r => r.waveDecl === x.id));
+const payNb = () => PAYW.length + payOrphelins().length;
+function payScript(){
+  if (window.firebase && firebase.firestore) return Promise.resolve();
+  if (window._payP) return window._payP;
+  return window._payP = new Promise((ok, ko) => { const j = document.createElement('script'); j.src = 'https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js'; j.onload = ok; j.onerror = () => { window._payP = null; ko(new Error('hors ligne')); }; document.head.appendChild(j); });
+}
+function payInit(){
+  if (!USER || !isMgr() || !window.firebase || !firebase.initializeApp) return;
+  payScript().then(() => {
+    if (!PAYAPP){
+      if (!firebase.apps.some(a => a.name === '[DEFAULT]')) firebase.initializeApp(FIREBASE_CONFIG); // l'application principale reste la première
+      PAYAPP = firebase.apps.find(a => a.name === 'paiements') || firebase.initializeApp(PAY_CFG, 'paiements');
+      if (location.hostname === '127.0.0.1' && /[?&]emu=1/.test(location.search)){ PAYAPP.auth().useEmulator('http://127.0.0.1:9099', {disableWarnings:true}); PAYAPP.firestore().useEmulator('127.0.0.1', 8080); } // tests uniquement
+      PAYAPP.auth().onAuthStateChanged(u => { PAYUSER = u; payEcouter(); if (PAGE === 'params') render(); });
+    }
+  }).catch(e => { PAYERR = 'Module paiements indisponible hors connexion'; });
+}
+const payEquipeOk = u => u && !u.isAnonymous && u.emailVerified && PAY_EQUIPE.includes(String(u.email||'').toLowerCase());
+function payEcouter(){
+  if (PAYUNSUB){ PAYUNSUB(); PAYUNSUB = null; }
+  if (PAYUNSUB2){ PAYUNSUB2(); PAYUNSUB2 = null; }
+  PAYW = []; PAYV = [];
+  if (!payEquipeOk(PAYUSER)){ if (PAGE === 'home' || PAGE === 'reglements') render(); return; }
+  const depuis = firebase.firestore.Timestamp.fromDate(new Date(Date.now() - 45 * 864e5));
+  /* requête simple (sans index composé à créer dans la console) ; le tri par date se fait ici */
+  PAYUNSUB2 = PAYAPP.firestore().collection('declarations').where('statut', '==', 'valide').limit(300).onSnapshot(q => {
+    PAYV = []; q.forEach(d => { const x = Object.assign({id:d.id}, d.data()); if (x.traiteLe && x.traiteLe.seconds >= depuis.seconds) PAYV.push(x); });
+    if (!document.querySelector('.md') && (PAGE === 'home' || PAGE === 'reglements')) render();
+  }, () => {});
+  PAYUNSUB = PAYAPP.firestore().collection('declarations').where('statut', '==', 'attente').limit(100).onSnapshot(q => {
+    const avant = PAYW.length;
+    PAYW = []; q.forEach(d => PAYW.push(Object.assign({id:d.id}, d.data())));
+    PAYW.sort((a,b) => ((a.cree && a.cree.seconds) || 9e9) - ((b.cree && b.cree.seconds) || 9e9));
+    PAYERR = '';
+    if (PAYW.length > avant && USER && isMgr()) toast(`💳 ${PAYW.length} paiement(s) Wave à valider`);
+    if (document.querySelector('.md') && window._payOuvert) payListe(); else if (!document.querySelector('.md') && (PAGE === 'home' || PAGE === 'reglements')) render();
+  }, e => { PAYERR = 'Lecture refusée : ' + (e.code || e.message); if (PAGE === 'params') render(); });
+}
+function payCarteParams(){
+  if (!window.firebase || !firebase.initializeApp) return '<p class="small muted">Disponible avec internet.</p>';
+  const u = PAYUSER;
+  const etat = !u || u.isAnonymous ? 'Non connecté' : !PAY_EQUIPE.includes(String(u.email||'').toLowerCase()) ? `Connecté avec ${esc(u.email)}, adresse non autorisée` : !u.emailVerified ? `Connecté avec ${esc(u.email)} : confirmez l'adresse avec le lien reçu par e-mail, puis touchez « J'ai confirmé »` : `Connecté avec ${esc(u.email)} · ${PAYW.length} paiement(s) en attente`;
+  return `<p class="small muted" style="margin:4px 0 10px">Vos clients déclarent leurs paiements Wave depuis leur espace client. Connectez ici le compte qui les valide (adresses autorisées : ${PAY_EQUIPE.join(', ')}).</p>
+    <div class="alert" style="margin-bottom:10px">${etat}${PAYERR ? '<br>' + esc(PAYERR) : ''}</div>
+    ${payEquipeOk(u) ? `<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn p" onclick="payListe()">Voir les paiements à valider</button><button class="btn" onclick="PAYAPP.auth().signOut()">Se déconnecter</button></div>`
+      : u && !u.isAnonymous && !u.emailVerified ? `<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn p" onclick="payVerifie()">J'ai confirmé</button><button class="btn" onclick="PAYUSER.sendEmailVerification().then(()=>toast('E-mail renvoyé : regardez aussi les spams'))">Renvoyer l'e-mail</button><button class="btn" onclick="PAYAPP.auth().signOut()">Changer de compte</button></div>`
+      : `<div class="row" style="gap:8px;flex-wrap:wrap"><input class="inp" id="payMail" type="email" placeholder="golzipremier@gmail.com" style="flex:1;min-width:200px"><input class="inp" id="payPwd" type="password" placeholder="Mot de passe (8 caractères ou plus)" style="flex:1;min-width:200px"></div>
+        <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn p" onclick="payConnexion(false)">Se connecter</button><button class="btn" onclick="payConnexion(true)">Créer ce compte (1re fois)</button><button class="btn" onclick="payOubli()">Mot de passe oublié</button></div>`}`;
+}
+function payConnexion(creer){
+  const m = ($('#payMail').value || '').trim().toLowerCase(), p = $('#payPwd').value || '';
+  if (!PAY_EQUIPE.includes(m)){ toast('Adresse non autorisée pour valider les paiements'); return; }
+  if (p.length < 8){ toast('Mot de passe : 8 caractères au moins'); return; }
+  if (!PAYAPP){ toast('Patientez : module en cours de chargement'); payInit(); return; }
+  const A = PAYAPP.auth();
+  (creer ? A.createUserWithEmailAndPassword(m, p).then(r => r.user.sendEmailVerification().then(() => toast('Compte créé : ouvrez le lien reçu par e-mail pour le confirmer'))) : A.signInWithEmailAndPassword(m, p).then(() => toast('Connecté')))
+    .catch(e => toast(/email-already-in-use/.test(e.code) ? 'Ce compte existe déjà : touchez « Se connecter »' : /wrong-password|invalid-credential|invalid-login|user-not-found/.test(e.code) ? 'E-mail ou mot de passe incorrect' : 'Échec : ' + (e.code || e.message)));
+}
+function payOubli(){ const m = ($('#payMail').value || '').trim().toLowerCase(); if (!m){ toast("Saisissez d'abord l'e-mail"); return; } if (!PAYAPP) return; PAYAPP.auth().sendPasswordResetEmail(m).then(() => toast('E-mail de réinitialisation envoyé'), e => toast('Échec : ' + (e.code || e.message))); }
+function payVerifie(){ if (!PAYUSER) return; PAYUSER.reload().then(() => PAYUSER.getIdToken(true)).then(() => { PAYUSER = PAYAPP.auth().currentUser; payEcouter(); render(); toast(PAYUSER.emailVerified ? 'Adresse confirmée' : "Pas encore confirmée : ouvrez le lien de l'e-mail"); }).catch(e => toast('Vérification impossible : ' + (e.code || e.message))); }
+function payClient(x){ return clientById(x.idc) || DATA.clients.find(c => norm(c.nom) === norm(x.nom)) || null; }
+function payListe(){
+  window._payOuvert = true;
+  if (!payEquipeOk(PAYUSER)){ window._payOuvert = false; modal(`<h2>💳 Paiements Wave</h2><p>Connectez d'abord le compte qui valide les paiements : Paramètres → « Paiements Wave déclarés par les clients ».</p><div class="act"><button class="btn" onclick="closeModal()">Fermer</button><button class="btn p" onclick="closeModal();go('params')">Aller aux Paramètres</button></div>`); return; }
+  modal(`<h2>💳 Paiements Wave à valider (${payNb()})</h2>
+    <p class="small muted" style="margin:6px 0 10px">Vérifiez chaque montant dans l'application <b>Wave Business</b> avant de valider. Valider enregistre le règlement, baisse le solde et prépare le reçu WhatsApp.</p>
+    ${payOrphelins().map(x => { const c = payClient(x); return `<div class="card" style="margin:8px 0;padding:12px;border-color:var(--red)"><b>${esc(c ? c.nom : x.nom)}</b> · <b>${FC(x.montant)}</b><div class="small muted">Validé par ${esc(x.traitePar||'')} mais le règlement n'est pas sur cet appareil (fermeture ou synchronisation). Vérifiez dans Règlements avant d'enregistrer.</div><div class="row" style="gap:8px;margin-top:8px"><button class="btn p" onclick="payEnregistrerOrphelin('${esc(x.id)}')">Enregistrer le règlement</button></div></div>`; }).join('')}
+    ${PAYW.length ? PAYW.map(x => { const c = payClient(x), d = x.cree && x.cree.toDate ? x.cree.toDate() : null, autre = c && norm(c.nom) !== norm(x.nom);
+      const refDouble = x.ref && (PAYW.some(y => y.id !== x.id && y.ref && norm(y.ref) === norm(x.ref)) || PAYV.some(y => y.ref && norm(y.ref) === norm(x.ref)));
+      return `<div class="card" style="margin:8px 0;padding:12px"><div class="row" style="justify-content:space-between;gap:8px"><div><b>${esc(c ? c.nom : x.nom)}</b>${!c ? ' <span class="tag cr">client introuvable</span>' : ''}${autre ? ` <span class="tag cr">nom déclaré : ${esc(x.nom)}</span>` : ''}<div class="small muted">${d ? d.toLocaleDateString('fr-FR') + ' à ' + d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}) : ''}${x.ref ? ' · réf. ' + esc(x.ref) : ' · sans référence'}${c ? ' · doit ' + FC(creditOf(c.id)) : ''}</div>${refDouble ? '<div class="small" style="color:var(--red)">⚠️ Cette référence Wave a déjà été déclarée : vérifiez bien.</div>' : ''}</div><b style="font-size:18px">${FC(x.montant)}</b></div>
+        ${!c ? `<div style="margin-top:8px"><label class="f" for="payC_${esc(x.id)}">Rattacher au client</label><input class="inp" id="payC_${esc(x.id)}" list="payCL" placeholder="Nom du client"></div>` : ''}
+        <div class="row" style="gap:8px;margin-top:10px"><button class="btn p" onclick="payValider('${esc(x.id)}')">✓ Valider</button><button class="btn d" onclick="payRefuser('${esc(x.id)}')">Refuser</button></div></div>`; }).join('') + `<datalist id="payCL">${DATA.clients.map(c => `<option value="${esc(c.nom)}">`).join('')}</datalist>` : (payOrphelins().length ? '' : '<p class="empty">Aucun paiement en attente.</p>')}
+    <div class="act"><button class="btn" onclick="window._payOuvert=false;closeModal()">Fermer</button></div>`);
+}
+function payQui(){ return ROLES[USER].name + (PAYUSER && PAYUSER.email ? ' (' + PAYUSER.email + ')' : ''); }
+function payEnregistrerOrphelin(id){
+  const x = PAYV.find(y => y.id === id); if (!x || DATA.reglements.some(r => r.waveDecl === id)) return;
+  let c = payClient(x); if (!c){ toast('Client introuvable : enregistrez le règlement à la main dans Règlements'); return; }
+  confirmBox(`Enregistrer le règlement Wave de <b>${FC(x.montant)}</b> pour <b>${esc(c.nom)}</b> ?<br><span class="small muted">Vérifiez d'abord dans Règlements qu'il n'y est pas déjà.</span>`, () => {
+    const cr = creditOf(c.id);
+    DATA.reglements.push({date:today(), client:c.nom, idClient:c.id, montant:num(x.montant), creditAvant:cr, creditApres:cr - num(x.montant), mode:'Mobile Money', obs:'Wave — déclaré en ligne' + (x.ref ? ' · réf. ' + x.ref : ''), heure:nowH(), user:payQui(), waveDecl:x.id});
+    audit('reglements','paiement Wave enregistré (rattrapage)','',`${c.nom} · ${num(x.montant)}`,c.id); save(); render(); proposerRecus([{id:c.id, date:today(), reg:num(x.montant)}]);
+  }, 'Enregistrer');
+}
+function payValider(id){
+  const x = PAYW.find(y => y.id === id); if (!x) return;
+  let c = payClient(x);
+  if (!c){ const v = ($('#payC_' + id) || {}).value || ''; c = DATA.clients.find(z => norm(z.nom) === norm(v)); if (!c){ toast('Choisissez le client à qui rattacher ce paiement'); return; } }
+  if (DATA.reglements.some(r => r.waveDecl === x.id)){ toast('Ce paiement est déjà enregistré'); return; }
+  const cr = creditOf(c.id), qui = payQui();
+  confirmBox(`Valider <b>${FC(x.montant)}</b> reçus par Wave de <b>${esc(c.nom)}</b> ?<br><span class="small muted">Vérifié dans Wave Business. Solde après : ${FC(cr - num(x.montant))}.</span>`, () => {
+    const ref = PAYAPP.firestore().collection('declarations').doc(x.id);
+    ref.update({statut:'valide', traitePar:qui, traiteLe:firebase.firestore.FieldValue.serverTimestamp()}).then(() => {
+      if (DATA.reglements.some(r => r.waveDecl === x.id)) return;
+      DATA.reglements.push({date:today(), client:c.nom, idClient:c.id, montant:num(x.montant), creditAvant:cr, creditApres:cr - num(x.montant), mode:'Mobile Money', obs:'Wave — déclaré en ligne' + (x.ref ? ' · réf. ' + x.ref : ''), heure:nowH(), user:qui, waveDecl:x.id});
+      audit('reglements', 'paiement Wave validé', '', `${c.nom} · ${num(x.montant)}`, c.id); save(); render();
+      toast(`✅ ${FC(x.montant)} enregistrés pour ${c.nom}`);
+      window._payOuvert = false; proposerRecus([{id:c.id, date:today(), reg:num(x.montant)}]);
+    }).catch(e => toast(/permission|not-found|failed-precondition/i.test(e.code || '') ? 'Déjà traité par un autre appareil, ou accès refusé' : 'Échec : ' + (e.code || e.message)));
+  }, 'Valider');
+}
+function payRefuser(id){
+  const x = PAYW.find(y => y.id === id); if (!x) return;
+  form('Refuser le paiement de ' + esc(x.nom), [{k:'motif', label:'Motif affiché au client', value:'Paiement introuvable dans Wave', full:true}], v => {
+    PAYAPP.firestore().collection('declarations').doc(x.id).update({statut:'refuse', motif:String(v.motif||'').slice(0,200), traitePar:payQui(), traiteLe:firebase.firestore.FieldValue.serverTimestamp()})
+      .then(() => { audit('reglements','paiement Wave refusé','',`${x.nom} · ${x.montant}`,x.idc||''); toast('Paiement refusé : le client voit le motif'); }, e => toast('Échec : ' + (e.code || e.message)));
+  });
+}
+
 /* ---------- CARTE DES CLIENTS ET ITINÉRAIRE (V3.2) ----------
    Positions GPS enregistrées dans la fiche client (lat, lng). Carte OpenStreetMap (Leaflet, chargé à la demande),
    ordre de livraison le plus court (plus proche voisin puis 2-opt), itinéraire ouvert dans Google Maps. */
@@ -2257,7 +2378,7 @@ function itiPartager(){
    rien n'est lu dans Firebase par le client, les règles ne changent pas. Le client y commande et paie par Wave. */
 function portailLien(id){
   const c = clientById(id), tout = releveOf(id), mv = tout.slice(-6), cr = creditOf(id);
-  const o = {n:c.nom, s:cr, a:today() + 'T' + nowH().slice(0,5), pr:CFG.prix || 500,
+  const o = {n:c.nom, i:c.id, s:cr, a:today() + 'T' + nowH().slice(0,5), pr:CFG.prix || 500,
     h:mv.map(m => m.t === 'v' ? [m.d, 'v', num(m.o.qty), Math.round(num(m.o.montant)), Math.round(enc(m.o)), Math.round(m.bal)] : [m.d, 'r', 0, Math.round(num(m.o.montant)), 0, Math.round(m.bal)])};
   /* le solde officiel (creditOf) tient compte des corrections et annulations : on les montre pour que la dernière ligne tombe juste */
   const ecart = Math.round(cr - (tout.length ? tout[tout.length-1].bal : 0)); if (ecart) o.h.push([today(), 'a', 0, ecart, 0, Math.round(cr)]);
@@ -2406,7 +2527,7 @@ function fbReady(){
   return new Promise((ok, ko) => {
     try {
       if (typeof firebase === 'undefined') return ko(new Error('SDK Firebase indisponible (hors ligne ?)'));
-      if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+      if (!firebase.apps.some(a => a.name === '[DEFAULT]')) firebase.initializeApp(FIREBASE_CONFIG);
       _db = firebase.database(); _auth = firebase.auth();
       fbSession().then(async u => {
         if (u && !u.isAnonymous){ if (!await fbChargerCompte(u)) return ko({code:'compte-inactif'}); return ok(); }
@@ -2562,7 +2683,7 @@ async function fbConnexion(){
   if (!e || !pw){ toast('E-mail et mot de passe obligatoires'); return; }
   try {
     if (typeof firebase === 'undefined') throw {code:'network'};
-    if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+    if (!firebase.apps.some(a => a.name === '[DEFAULT]')) firebase.initializeApp(FIREBASE_CONFIG);
     _db = firebase.database(); _auth = firebase.auth();
     if (LISTEN_PATH) _db.ref(LISTEN_PATH).off();
     await _auth.signInWithEmailAndPassword(e, pw);
@@ -2837,6 +2958,7 @@ function start(){
   render();
   if (CFG.fbAuto) fbListen();
   sbStart();
+  setTimeout(payInit, 1500);
   checkDefaultPins();
   clearInterval(window._waT);
   window._waT = setInterval(() => {

@@ -1,0 +1,46 @@
+rules_version = '2';
+// MOAYÉ'S INDUSTRIE — paiements Wave déclarés par les clients (projet moayes-paiements).
+// Un client (connexion anonyme) déclare un paiement et ne voit que ses propres déclarations.
+// L'équipe (propriétaire, directrice) valide ou refuse ; personne ne peut effacer une déclaration.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function connecte() { return request.auth != null; }
+    function equipe() {
+      return connecte()
+        && request.auth.token.get('firebase', {}).get('sign_in_provider', '') == 'password'
+        && request.auth.token.get('email_verified', false) == true
+        && request.auth.token.get('email', '').lower() in ['golzipremier@gmail.com', 'moayepos@gmail.com'];
+    }
+
+    match /declarations/{id} {
+      allow create: if connecte()
+        && request.resource.data.keys().hasOnly(['nom', 'idc', 'montant', 'ref', 'tel', 'cree', 'statut', 'uid'])
+        && request.resource.data.keys().hasAll(['nom', 'idc', 'montant', 'ref', 'tel', 'cree', 'statut', 'uid'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.statut == 'attente'
+        && request.resource.data.nom is string && request.resource.data.nom.size() > 0 && request.resource.data.nom.size() <= 120
+        && request.resource.data.idc is string && request.resource.data.idc.size() <= 60
+        && request.resource.data.montant is int && request.resource.data.montant > 0 && request.resource.data.montant <= 10000000
+        && request.resource.data.ref is string && request.resource.data.ref.size() <= 60
+        && request.resource.data.tel is string && request.resource.data.tel.size() <= 30
+        && request.resource.data.cree == request.time;
+
+      allow get, list: if equipe() || (connecte() && resource.data.uid == request.auth.uid);
+
+      allow update: if equipe()
+        && resource.data.statut == 'attente'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['statut', 'traitePar', 'traiteLe', 'motif'])
+        && request.resource.data.statut in ['valide', 'refuse']
+        && request.resource.data.traitePar is string && request.resource.data.traitePar.size() <= 120
+        && request.resource.data.traiteLe == request.time
+        && (!('motif' in request.resource.data) || (request.resource.data.motif is string && request.resource.data.motif.size() <= 200));
+
+      allow delete: if false;
+    }
+
+    match /{autre=**} {
+      allow read, write: if false;
+    }
+  }
+}
