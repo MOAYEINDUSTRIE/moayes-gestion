@@ -3070,7 +3070,7 @@ function v3Marquer(){
   const em = v3Hash(v3Emp(v3Meta(DATA))); if (V3.last.meta !== em){ V3.last.meta = em; if (v3Mgr()) DATA._metaT = t; }
   v3EtatGarder();
 }
-function v3Off(){ V3.refs.forEach(r => { try { r.off(); } catch(e){} }); V3.refs = []; if (V3.mode !== 'v2') V3.mode = ''; V3.pret = false; V3.attache = false; }
+function v3Off(){ V3.refs.forEach(r => { try { r.off(); } catch(e){} }); V3.refs = []; V3.mode = ''; V3.pret = false; V3.attache = false; }
 let V3_RENDT = null, V3_MEMOT = null;
 function v3Recu(){
   CACHE = null; MVAL = null;
@@ -3113,6 +3113,8 @@ function v3Attacher(){
     });
   }).catch(err => {
     v3Off();
+    const u = _auth && _auth.currentUser;
+    if (err && (err.code === 'PERMISSION_DENIED' || /permission/i.test(err.message || '')) && (!u || u.isAnonymous)){ V3.err = 'Connectez le compte de l\'entreprise (Paramètres)'; setFb('err', 'Compte requis'); return; }
     if (err && (err.code === 'PERMISSION_DENIED' || /permission/i.test(err.message || '')) && !localStorage.getItem(V3_ETAT + '_ok')){
       /* règles pas encore publiées : on garde l'ancien mode */
       V3.mode = 'v2'; V3.err = 'Nouvel emplacement refusé par les règles : ancien mode'; fbListenV2(); return;
