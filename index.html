@@ -352,7 +352,7 @@ function save(){
   const ts = Date.now();
   DATA._lastSaved = ts;
   v3Marquer();   /* V3.5 : identifiant et date de chaque fiche changée, avant l'écriture sur le téléphone */
-  try { localStorage.setItem(LS_DATA, JSON.stringify(DATA)); localStorage.setItem(LS_TS, String(ts)); }
+  try { localStorage.setItem(LS_DATA, JSON.stringify(DATA)); localStorage.setItem(LS_TS, String(ts)); v3EtatGarder(); }
   catch(e){ toast('⚠️ Mémoire du navigateur pleine — exportez une sauvegarde'); }
   DIRTY = true;
   if (CFG.fbAuto){ clearTimeout(pushTimer); pushTimer = setTimeout(() => fbPush(true), 1200); }
@@ -1585,7 +1585,7 @@ function facture(id){
     if (!L.length){ toast('Aucune vente sur cette période'); return false; }
     const R = DATA.reglements.filter(x => K.keyOf(x) === id && x.date >= v.d1 && x.date <= v.d2);
     DATA._factureSeq = (DATA._factureSeq || 100) + 1;
-    const n = 'F' + today().slice(0,4) + '-' + String(DATA._factureSeq).padStart(4,'0') + (v3Mgr() || CFG.v3 === false ? '' : '-' + v3Appareil());
+    const n = 'F' + today().slice(0,4) + '-' + String(DATA._factureSeq).padStart(4,'0') + ((V3.mode === 'fiches' && V3.pret && v3Mgr()) || CFG.v3 === false ? '' : '-' + v3Appareil());
     const tot = L.reduce((s,x)=>s+num(x.montant),0), pay = L.reduce((s,x)=>s+enc(x),0), reg = R.reduce((s,x)=>s+num(x.montant),0), pots = L.reduce((s,x)=>s+num(x.qty),0);
     printDoc('FACTURE N° ' + n, `<p><b>Client :</b> ${esc(c.nom)}${c.tel?' · '+esc(c.tel):''}${c.zone?' · '+esc(c.zone):''}<br><b>Période :</b> du ${fmtD(v.d1)} au ${fmtD(v.d2)} · <b>Date :</b> ${fmtD(today())}</p>
       <table><tr><th>Date</th><th>Désignation</th><th class="n">Qté</th><th class="n">P.U.</th><th class="n">Remise</th><th class="n">Montant</th><th class="n">Payé</th></tr>
@@ -3042,7 +3042,12 @@ function v3Meta(d){ const o = {}; for (const k of Object.keys(d)) if (!V3_META_H
 const V3_ETAT = 'moayes_v3_etat';
 function v3EtatCharger(){
   if (V3.last) return;
-  try { const e = JSON.parse(localStorage.getItem(V3_ETAT) || 'null'); if (e && e.c){ V3.last = Object.assign({meta:e.meta || ''}, e.c); return; } } catch(e){}
+  try { const e = JSON.parse(localStorage.getItem(V3_ETAT) || 'null'); if (e && e.c){
+    V3.last = Object.assign({meta:e.meta || ''}, e.c);
+    /* une empreinte sans fiche ni suppression notée (données plus anciennes que les empreintes) n'est pas une suppression */
+    const del = DATA._del || {};
+    for (const c of V3_COLS){ const L = V3.last[c] || (V3.last[c] = {}), ici = new Set(DATA[c].map(x => x && x._id)); for (const id of Object.keys(L)) if (!ici.has(id) && !del[v3DK(c, id)]) delete L[id]; }
+    return; } } catch(e){}
   /* première ouverture en V3.5 sur ce téléphone : l'état actuel sert de point de départ (rien n'est daté ni supprimé) */
   v3Ids(DATA); V3.last = {meta:v3Hash(v3Emp(v3Meta(DATA)))};
   for (const c of V3_COLS){ V3.last[c] = {}; DATA[c].forEach(x => { if (x && x._id) V3.last[c][x._id] = v3H(x, c); }); }
@@ -3068,13 +3073,36 @@ function v3Marquer(){
   }
   /* réglages communs : seuls le propriétaire et la directrice les changent pour tous */
   const em = v3Hash(v3Emp(v3Meta(DATA))); if (V3.last.meta !== em){ V3.last.meta = em; if (v3Mgr()) DATA._metaT = t; }
+  /* les empreintes sont gardées par save() seulement APRÈS l'écriture réussie des données sur le téléphone */
+}
+function v3Fusionner(anc){
+  mergePinsInto(anc); delete anc._del;
+  for (const c of V3_COLS){ if (!Array.isArray(anc[c])) anc[c] = anc[c] && typeof anc[c] === 'object' ? Object.values(anc[c]) : []; anc[c].forEach(x => { if (x && typeof x === 'object'){ delete x._id; delete x._u; } }); }
+  const base = sanitize(anc), cote = [];
+  for (const c of V3_COLS){
+    const ids = new Map(base[c].map((x, i) => [x._id, i]));
+    for (const x of (DATA[c] || [])){
+      if (!x || typeof x !== 'object' || !v3Cle(x._id)) continue;
+      const nouveau = x._id[0] !== 'L' || num(x._u) > 0;   /* saisie ou modification faite en V3.5 sur ce téléphone */
+      if (ids.has(x._id)){ if (nouveau) base[c][ids.get(x._id)] = x; }
+      else if (nouveau){ base[c].push(x); ids.set(x._id, base[c].length - 1); }
+      else cote.push({c, x});   /* ancienne fiche de ce téléphone absente de v2_data : mise de côté, jamais effacée */
+    }
+  }
+  /* réglages : ceux de ce téléphone s'ils sont plus récents */
+  if (num(DATA._lastSaved) > num(base._lastSaved)) for (const [k, v] of Object.entries(v3Meta(DATA))) base[k] = v;
+  base._v3depuis = today();
+  DATA = base; V3.last = null; try { localStorage.removeItem(V3_ETAT); } catch(e){} v3EtatCharger();
+  /* les fiches V3.5 de ce téléphone gardent leur date : elles partent à l'envoi */
+  if (cote.length) v3MettreDeCote(cote);
+  try { localStorage.setItem(LS_DATA, JSON.stringify(DATA)); } catch(e){}
   v3EtatGarder();
 }
 function v3Off(){ V3.refs.forEach(r => { try { r.off(); } catch(e){} }); V3.refs = []; V3.mode = ''; V3.pret = false; V3.attache = false; }
 let V3_RENDT = null, V3_MEMOT = null;
 function v3Recu(){
   CACHE = null; MVAL = null;
-  clearTimeout(V3_MEMOT); V3_MEMOT = setTimeout(() => { try { localStorage.setItem(LS_DATA, JSON.stringify(DATA)); } catch(e){} v3EtatGarder(); }, 400);
+  clearTimeout(V3_MEMOT); V3_MEMOT = setTimeout(() => { try { localStorage.setItem(LS_DATA, JSON.stringify(DATA)); v3EtatGarder(); } catch(e){} }, 400);
   clearTimeout(V3_RENDT); V3_RENDT = setTimeout(() => { if (USER && !document.querySelector('.md')) render(); }, 300);
 }
 function v3Attacher(){
@@ -3098,8 +3126,10 @@ function v3Attacher(){
           r.on('value', s => { if (s.val()){ v3Off(); v3Attacher(); } }, () => {});
           return;
         }
-        /* première ouverture en V3.5 par le propriétaire ou la directrice : reprise de moayes/v2_data, sans l'effacer */
-        try { const anc = (await _db.ref('moayes/v2_data').once('value')).val(); if (anc && (anc.ventes || anc.clients)){ const localTs = +localStorage.getItem(LS_TS) || 0; if (num(anc._lastSaved) > localTs || (!DATA.ventes.length && !DATA.clients.length)){ mergePinsInto(anc); delete anc._del; for (const c of V3_COLS) (anc[c] || []).forEach(x => { if (x && typeof x === 'object'){ delete x._id; delete x._u; } }); DATA = sanitize(anc); V3.last = null; try { localStorage.removeItem(V3_ETAT); } catch(e){} v3EtatCharger(); } } } catch(e){}
+        /* première ouverture en V3.5 par le propriétaire ou la directrice : reprise de moayes/v2_data, sans l'effacer,
+           FUSIONNÉE avec ce téléphone : rien de ce téléphone ni de v2_data n'est perdu */
+        try { const anc = (await _db.ref('moayes/v2_data').once('value')).val(); if (anc && (anc.ventes || anc.clients)) v3Fusionner(anc); } catch(e){ console.warn('reprise', e); }
+        V3.snapT = Date.now();   /* la copie v2_data n'est pas réécrite tout de suite après la reprise */
         V3.srv.migration = true;
       }
       V3.mode = 'fiches';
@@ -3204,14 +3234,32 @@ function v3CoteVoir(){
   if (!o.fiches.length){ toast('Aucune fiche mise de côté'); return; }
   modal(`<h2>Fiches mises de côté</h2>
     <p class="small">Lors du passage à la nouvelle synchronisation, ces fiches de ce téléphone n'étaient pas sur le serveur : soit des saisies jamais envoyées, soit d'anciennes versions (modifiées ou supprimées sur un autre téléphone). <b>Réintégrez seulement celles qui manquent vraiment</b> ; les autres peuvent être écartées.</p>
-    <div class="tw" style="max-height:50vh;overflow:auto"><table>${o.fiches.map((f,i) => `<tr><td class="small"><label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" class="v3c" value="${i}"> <span>${v3CoteLibelle(f)}</span></label></td></tr>`).join('')}</table></div>
+    <p class="small muted">Cochées d'avance : les fiches des derniers jours avant le passage (probablement jamais envoyées). Une fiche qui correspond à une seule fiche du même jour et du même client <b>remplace</b> celle-ci au lieu d'être ajoutée en double.</p>
+    <div class="tw" style="max-height:50vh;overflow:auto"><table>${o.fiches.map((f,i) => `<tr><td class="small"><label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" class="v3c" value="${i}" ${v3CoteRecente(f) ? 'checked' : ''}> <span>${v3CoteLibelle(f)}${v3CoteRecente(f) ? ' <span class="tag">probablement non envoyée</span>' : ''}${v3CoteJumelle(f) ? ' <span class="tag">remplacera la fiche du serveur</span>' : ''}</span></label></td></tr>`).join('')}</table></div>
     <div class="act"><button class="btn" onclick="closeModal()">Fermer</button><button class="btn d" onclick="v3CoteEcarter()">Écarter la sélection</button><button class="btn p" onclick="v3CoteReintegrer()">Réintégrer la sélection</button></div>`);
+}
+function v3CoteRecente(f){
+  const d = DATA._v3depuis, x = f.x || {}; if (!d || !x.date) return false;
+  const lim = new Date(d + 'T00:00:00'); lim.setDate(lim.getDate() - 2);
+  return String(x.date) >= lim.toISOString().slice(0, 10);
+}
+/* fiche du serveur qui est l'autre version de la même saisie : même jour, même client (ou même nom, catégorie, fournisseur) */
+function v3CoteJumelle(f){
+  const x = f.x || {}, L = DATA[f.c]; if (!Array.isArray(L) || !x.date) return null;
+  const cle = y => [y.date, y.idClient || y.client || y.nom || y.cat || y.fourn || y.desc || ''].join('|');
+  const k = cle(x), m = L.filter(y => y && cle(y) === k);
+  return m.length === 1 && v3H(m[0], f.c) !== v3H(Object.assign({}, x, {_id:m[0]._id}), f.c) ? m[0] : null;
 }
 function v3CoteChoix(){ return [...document.querySelectorAll('.v3c:checked')].map(e => +e.value); }
 function v3CoteReintegrer(){
   const ch = v3CoteChoix(); if (!ch.length){ toast('Cochez au moins une fiche'); return; }
   const o = v3Cote(), garde = [];
-  o.fiches.forEach((f,i) => { if (ch.includes(i) && Array.isArray(DATA[f.c])){ const x = JSON.parse(JSON.stringify(f.x)); delete x._id; delete x._u; DATA[f.c].push(x); audit(f.c, 'réintégration (fiche mise de côté)', '', x, x.idClient || x.id || ''); } else garde.push(f); });
+  o.fiches.forEach((f,i) => {
+    if (!(ch.includes(i) && Array.isArray(DATA[f.c]))){ garde.push(f); return; }
+    const x = JSON.parse(JSON.stringify(f.x)), j = v3CoteJumelle(f);
+    if (j){ const k = DATA[f.c].indexOf(j); x._id = j._id; delete x._u; audit(f.c, 'réintégration (remplace la version du serveur)', j, x, x.idClient || x.id || ''); DATA[f.c][k] = x; }
+    else { delete x._id; delete x._u; DATA[f.c].push(x); audit(f.c, 'réintégration (fiche mise de côté)', '', x, x.idClient || x.id || ''); }
+  });
   o.fiches = garde; o.n = garde.length; try { localStorage.setItem(V3_COTE, JSON.stringify(o)); } catch(e){}
   save(); closeModal(); render(); toast(ch.length + ' fiche(s) réintégrée(s)');
 }
@@ -3267,6 +3315,7 @@ function v3Envoyer(){
     for (const x of DATA[c]){
       if (!x || !v3Cle(x._id)) continue;
       if (!num(x._u)) x._u = 1;
+      if (num(x._u) > v3Maintenant() + 300000) x._u = v3Maintenant();   /* date posée par un téléphone en avance : ramenée à l'heure du serveur */
       const h = v3H(x, c), s = V3.srv.c[c][x._id], k = 'c/' + c + '/' + x._id;
       if (s && (s.h === h || !v3Gagne(x._u, h, s.u, s.h))) continue;   /* déjà sur le serveur, ou version du serveur plus récente */
       if (c === 'archives' && !mgr && s) continue;
@@ -3414,6 +3463,7 @@ async function sbPush(silent){
   } catch(e){ sbSet('Supabase ✕'); if (!silent) toast('❌ ' + e.message); }
 }
 async function sbPull(){
+  if (CFG.fbAuto && CFG.v3 !== false && V3.mode !== 'v2'){ toast('Depuis la V3.5, la base de référence est Firebase (fiche par fiche) : utilisez Paramètres → Récupérer, ou importez un fichier de sauvegarde.'); return; }
   try {
     const full = await sbReq(`?id=eq.${sbId()}&select=ts,nv,data`);
     if (!full || !full[0]) return toast('Aucune donnée dans Supabase');
@@ -3551,13 +3601,16 @@ function verrouVerifier(){
   try { sessionStorage.setItem('moayes_v2_retour', PAGE || ''); } catch(e){}
   logout(); toast('🔒 Application verrouillée après ' + verrouMin() + ' min sans activité. Retapez votre code.');
 }
+let VERROU_AVALE = 0;
 function verrouInit(){
   if (VERROU_T) return;
+  /* le « clic » qui suit le toucher de déverrouillage n'atteint pas l'écran des codes */
+  document.addEventListener('click', e => { if (Date.now() < VERROU_AVALE){ e.stopPropagation(); e.preventDefault(); } }, true);
   let der = 0;
   ['pointerdown','keydown','touchstart','wheel'].forEach(ev => document.addEventListener(ev, e => {
     const n = Date.now(); if (n - der < 5000) return; der = n;
     /* le toucher qui révèle le verrouillage ne doit pas agir sur l'écran des codes */
-    if (USER && verrouDepasse() && !document.querySelector('.md')){ e.stopPropagation(); if (e.cancelable && ev !== 'wheel' && ev !== 'touchstart') e.preventDefault(); verrouVerifier(); return; }
+    if (USER && verrouDepasse() && !document.querySelector('.md')){ e.stopPropagation(); if (e.cancelable && ev !== 'wheel' && ev !== 'touchstart') e.preventDefault(); verrouVerifier(); VERROU_AVALE = Date.now() + 800; return; }
     if (USER) verrouActivite(); }, {passive:false, capture:true}));
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') verrouVerifier(); });
   VERROU_T = setInterval(verrouVerifier, 30000);
@@ -3612,6 +3665,7 @@ function start(){
     <label class="btn p">Importer le fichier JSON<input type="file" accept=".json" class="hide" onchange="closeModal();importJSON(this.files[0])"></label></div>`); }, CFG.fbAuto ? 3500 : 300);
 }
 load();
+if (CFG.v3 !== false) v3EtatCharger();   /* V3.5 : point de départ des empreintes posé dès l'ouverture, avant toute saisie */
 USER = sessionStorage.getItem('moayes_v2_user');
 if (USER && verrouDepasse()){ sessionStorage.removeItem('moayes_v2_user'); sessionStorage.removeItem('moayes_v2_lh'); USER = null; }
 if (USER && ROLES[USER]) start(); else loginScreen();
