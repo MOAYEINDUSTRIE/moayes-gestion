@@ -9,11 +9,12 @@ mkdirSync(new URL('./captures/', import.meta.url), { recursive: true });
 const browser = await chromium.launch();
 const erreurs = [];
 async function page(vp){
-  const ctx = await browser.newContext({ viewport: vp });
+  const ctx = await browser.newContext({ viewport: vp, bypassCSP: true }); // la politique de sécurité de la page bloque (à juste titre) les émulateurs locaux
   const p = await ctx.newPage();
   p.on('pageerror', e => erreurs.push(e.message));
   // jamais de connexion à la vraie base de Gestion Pro pendant les tests
   await p.route(/firebaseio\.com|moayes-industrie/, r => r.abort());
+  await p.route(/wa\.me/, r => { console.log('   (WhatsApp ouvert :', decodeURIComponent(r.request().url()).slice(0, 120) + ')'); return r.fulfill({ body: 'ok' }); });
   return p;
 }
 try {
