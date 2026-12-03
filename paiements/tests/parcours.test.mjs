@@ -7,10 +7,12 @@ let ok = 0, ko = 0; const verifier = (nom, c) => { if (c){ ok++; console.log('OK
 const pause = ms => new Promise(r => setTimeout(r, ms));
 mkdirSync(new URL('./captures/', import.meta.url), { recursive: true });
 const browser = await chromium.launch();
-const erreurs = [];
+const erreurs = []; let ETAPE = '', PAGES = [];
 async function page(vp){
   const ctx = await browser.newContext({ viewport: vp, bypassCSP: true }); // la politique de sécurité de la page bloque (à juste titre) les émulateurs locaux
   const p = await ctx.newPage();
+  for (const f of ['click', 'fill', 'goto', 'waitForSelector']) { const o = p[f].bind(p); p[f] = (...a) => { ETAPE = f + ' ' + String(a[0]).slice(0, 80); return o(...a); }; }
+  PAGES.push(p);
   p.on('pageerror', e => erreurs.push(e.message));
   // jamais de connexion à la vraie base de Gestion Pro pendant les tests
   await p.route(/firebaseio\.com|moayes-industrie/, r => r.abort());
@@ -72,7 +74,10 @@ try {
   verifier('le client voit le refus et son motif', (await c.textContent('#decList')).includes('introuvable'));
   verifier('aucun règlement ajouté pour le refus', await g.evaluate(() => DATA.reglements.length) === 1);
   await g.screenshot({ path: new URL('./captures/gestion.png', import.meta.url).pathname, fullPage: true });
-} catch (e) { ko++; console.log('ÉCHEC parcours interrompu :', e.message.split('\n')[0]); }
+} catch (e) {
+  ko++; console.log('ÉCHEC parcours interrompu à l\'étape « ' + ETAPE + ' » :', e.message.split('\n')[0]);
+  for (let i = 0; i < PAGES.length; i++){ try { await PAGES[i].screenshot({ path: new URL('./captures/echec-' + i + '.png', import.meta.url).pathname, fullPage: true }); console.log('   page ' + i + ' :', (await PAGES[i].textContent('body')).replace(/\s+/g, ' ').slice(0, 300)); } catch(x){} }
+}
 verifier('aucune erreur JavaScript', erreurs.length === 0); if (erreurs.length) console.log(erreurs);
 console.log(`\nParcours : ${ok} réussis, ${ko} en échec`);
 await browser.close(); process.exit(ko ? 1 : 0);
