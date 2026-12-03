@@ -48,9 +48,6 @@ input,textarea{width:100%;padding:12px;border:1px solid var(--line);border-radiu
 <body>
 <div class="top"><img src="../logo.png" alt="" onerror="this.remove()"><h1 id="ent">MOAYÉ'S INDUSTRIE</h1><p>Mon compte client</p></div>
 <main id="app"></main>
-<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
 <script>
 (function(){
   /* Nom, numéro et lien Wave officiels écrits ici : un lien falsifié ne peut pas les remplacer. */
@@ -114,15 +111,29 @@ input,textarea{width:100%;padding:12px;border:1px solid var(--line);border-radiu
   var PAY_CFG = {apiKey:'AIzaSyBXfEipHN-t93zn01PmufGodJXeYc0YBCE', authDomain:'moayes-paiements.firebaseapp.com', projectId:'moayes-paiements', storageBucket:'moayes-paiements.firebasestorage.app', messagingSenderId:'1077871656780', appId:'1:1077871656780:web:3020267e10afd74e7c99e9'};
   var DB = null, ME = null, ecoute = null;
   var msgWa = function(v, ref){ return wa('Bonjour ' + ENTREPRISE + ', c\'est ' + P.n + '. Je viens de payer ' + F(v).replace(/\u00a0/g, ' ') + (WAVE_LIEN ? ' par Wave' : '') + (ref ? ' (référence ' + ref + ')' : '') + ' pour mon compte client. Merci de valider.'); };
+  /* bibliothèques Firebase chargées seulement quand il faut : la page s'affiche tout de suite, même sur un réseau lent */
+  var chargerFb = function(){
+    if (window.firebase && firebase.firestore) return Promise.resolve();
+    if (chargerFb.p) return chargerFb.p;
+    var un = function(src){ return new Promise(function(ok, ko){ var j = document.createElement('script'); j.src = src; j.onload = ok; j.onerror = ko; document.head.appendChild(j); }); };
+    var b = 'https://www.gstatic.com/firebasejs/9.23.0/';
+    return chargerFb.p = un(b + 'firebase-app-compat.js').then(function(){ return Promise.all([un(b + 'firebase-auth-compat.js'), un(b + 'firebase-firestore-compat.js')]); }).catch(function(e){ chargerFb.p = null; throw e; });
+  };
   var connecter = function(){
     if (DB && ME) return Promise.resolve();
-    if (!window.firebase || !firebase.initializeApp) return Promise.reject(new Error('hors ligne'));
+    return chargerFb().then(connecter2);
+  };
+  var connecter2 = function(){
     var app = firebase.apps.filter(function(a){ return a.name === 'paiements'; })[0] || firebase.initializeApp(PAY_CFG, 'paiements');
     if (location.hostname === '127.0.0.1' && /[?&]emu=1/.test(location.search)){ app.auth().useEmulator('http://127.0.0.1:9099', {disableWarnings:true}); app.firestore().useEmulator('127.0.0.1', 8080); }
     DB = app.firestore();
     return new Promise(function(ok, ko){
-      var fin = app.auth().onAuthStateChanged(function(u){ if (u){ fin(); ME = u; ok(); } });
-      setTimeout(function(){ if (!ME) app.auth().signInAnonymously().catch(function(e){ fin(); ko(e); }); }, 300);
+      /* on attend la première réponse : si ce téléphone a déjà un compte anonyme, on le garde (ses déclarations restent visibles) */
+      var premier = true;
+      var fin = app.auth().onAuthStateChanged(function(u){
+        if (u){ fin(); ME = u; ok(); return; }
+        if (premier){ premier = false; app.auth().signInAnonymously().catch(function(e){ fin(); ko(e); }); }
+      });
     });
   };
   var STXT = {attente:'En attente de vérification', valide:'Confirmé ✓ : solde mis à jour', refuse:'Non retrouvé'};
@@ -156,7 +167,7 @@ input,textarea{width:100%;padding:12px;border:1px solid var(--line);border-radiu
     });
   };
   /* au retour sur la page : afficher l'état des paiements déjà déclarés depuis ce téléphone */
-  try { if (window.firebase && firebase.initializeApp && localStorage.getItem('moayes_decl') === '1') connecter().then(afficherDecl, function(){}); } catch(e){}
+  try { if (localStorage.getItem('moayes_decl') === '1') connecter().then(afficherDecl, function(){}); } catch(e){}
   if (py) py.addEventListener('click', function(){ try { localStorage.setItem('moayes_decl', '1'); } catch(e){} });
   maj();
 })();
