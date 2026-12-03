@@ -3067,7 +3067,7 @@ function v3Attacher(){
   });
 }
 function v3Ecouter(base){
-  const attentes = [], lis = v3Lisibles();
+  const attentes = [], lis = v3Lisibles(); V3.idx = {};
   const refus = err => { const r = err && /permission/i.test(err.code || err.message || ''); V3.err = r ? 'Accès refusé' : String(err && (err.code || err)); setFb('err', r ? 'Accès refusé' : 'Erreur'); };
   const rm = base.child('meta/g'); V3.refs.push(rm);
   rm.on('value', snap => {
@@ -3089,20 +3089,27 @@ function v3Ecouter(base){
     const rd = base.child('del/' + c); V3.refs.push(rd);
     const surDel = snap => { const id = snap.key, t = num(snap.val()), k = v3DK(c, id); V3.srv.del[k] = t; DATA._del = DATA._del || {}; if (num(DATA._del[k]) < t) DATA._del[k] = t;
       const n = DATA[c].length; DATA[c] = DATA[c].filter(x => !(x && x._id === id && num(x._u) <= t));
+      if (V3.idx[c]) V3.idx[c].delete(id);
       if (DATA[c].length !== n){ delete V3.last[c][id]; v3Recu(); } };
     rd.on('child_added', surDel, refus); rd.on('child_changed', surDel);
     attentes.push(rd.once('value'));
   }
   for (const c of lis){
     const rc = base.child('c/' + c); V3.refs.push(rc);
-    let idx = new Map(DATA[c].map(y => [y && y._id, y]));
+    const idx = V3.idx[c] = new Map(DATA[c].map(y => [y && y._id, y]));
     const surFiche = snap => {
       const x = snap.val(); if (!x || typeof x !== 'object' || x._id !== snap.key) return;
       const e = v3Emp(x); V3.srv.c[c][x._id] = e;
       if (num((DATA._del || {})[v3DK(c, x._id)]) >= num(x._u)) return;
-      let l = idx.get(x._id); if (l && DATA[c].indexOf(l) < 0){ l = DATA[c].find(y => y && y._id === x._id); idx = new Map(DATA[c].map(y => [y && y._id, y])); }
+      /* index rapide ; une fiche créée sur ce téléphone après l'ouverture n'y est pas encore : on la cherche avant de l'ajouter */
+      let l = idx.get(x._id);
+      if (!l){ l = DATA[c].find(y => y && y._id === x._id); if (l) idx.set(x._id, l); }
       if (!l){ DATA[c].push(x); idx.set(x._id, x); V3.last[c][x._id] = e; v3Recu(); }
-      else if (num(x._u) > num(l._u)){ DATA[c][DATA[c].indexOf(l)] = x; idx.set(x._id, x); V3.last[c][x._id] = e; v3Recu(); }
+      else if (num(x._u) > num(l._u)){
+        let i = DATA[c].indexOf(l); if (i < 0){ i = DATA[c].findIndex(y => y && y._id === x._id); }
+        if (i < 0) DATA[c].push(x); else DATA[c][i] = x;
+        idx.set(x._id, x); V3.last[c][x._id] = e; v3Recu();
+      }
     };
     rc.on('child_added', surFiche, refus); rc.on('child_changed', surFiche);
     rc.on('child_removed', snap => { delete V3.srv.c[c][snap.key]; });
