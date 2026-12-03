@@ -50,6 +50,7 @@ await B.evaluate(() => { DATA.ventes.push({ date: '2026-12-02', client: 'CLIENT 
 await B.waitForTimeout(1500);
 t('vendeur ouvert en premier : il attend, rien n\'est écrit sur le serveur', (await rest('moayes/v3')) === null, await rest('moayes/v3'));
 const A = await telephone('Téléphone A (propriétaire)', 'admin', 'moayepos@gmail.com');
+t('reprise : la copie v2_data n\'est pas réécrite tout de suite', (await rest('moayes/v2_data/_v3')) === null);
 t('A : reprise des 5 ventes de moayes/v2_data', await attendre(A, 'DATA.ventes.length === 5'), await A.evaluate('DATA.ventes.length'));
 t('serveur : 5 ventes copiées en fiches', await (async () => { for (let i = 0; i < 40; i++){ const c = await rest('moayes/v3/c/ventes'); if (c && Object.keys(c).length === 5) return true; await A.waitForTimeout(250); } return false; })());
 t('B : se connecte tout seul après la reprise', await attendre(B, 'V3.mode === "fiches" && V3.pret'));
@@ -131,6 +132,7 @@ await attendre(A, 'V3.pret'); await A.evaluate('save()'); await A.waitForTimeout
 t('Récupérer : aucune vente supprimée sur le serveur', Object.keys(await rest('moayes/v3/c/ventes')).length === avant && Object.keys(await rest('moayes/v3/del/ventes') || {}).length === delAvant, { avant, delAvant });
 
 // copie complète pour les sauvegardes de nuit
+await A.evaluate(() => v3Copie(true));   /* juste après la reprise, la copie attend une heure : on la force ici */
 t('copie moayes/v2_data écrite par le propriétaire', await (async () => { for (let i = 0; i < 40; i++){ const d = await rest('moayes/v2_data/_v3'); if (d === true) return true; await A.waitForTimeout(250); } return false; })());
 
 // troisième téléphone avec ses anciennes données (avant V3.5) : pas de doublons, rien de ressuscité
