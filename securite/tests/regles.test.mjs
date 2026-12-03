@@ -65,6 +65,8 @@ await t('directrice : écrit une charge et la paie', assertSucceeds(update(ref(D
 await t('directrice : change les réglages communs', assertSucceeds(set(ref(D, B + 'meta/g'), { t: 1, d: { soldeInit: 0 } })));
 await t('directrice : ne change pas les codes', assertFails(set(ref(D, B + 'meta/pins'), { v: { admin: 'x' } })));
 await t('directrice : écrit la copie v2_data', assertSucceeds(set(ref(D, 'moayes/v2_data'), { ventes: [1] })));
+await t('réglages communs : des ventes à la place des réglages refusées', assertFails(set(ref(D, B + 'meta/g'), { t: 2, d: { ventes: [] } })));
+await t('date de modification loin dans le futur refusée', assertFails(set(ref(P, B + 'c/ventes/v9'), Object.assign(vente('v9'), { _u: Date.now() + 86400000 }))));
 await t('propriétaire : change les codes', assertSucceeds(set(ref(P, B + 'meta/pins'), { v: { admin: 'h' }, t: { admin: 1 } })));
 await t('compte désactivé : rien', assertFails(get(ref(O, B + 'c/ventes'))));
 await t('compte désactivé : n\'écrit pas', assertFails(set(ref(O, B + 'c/ventes/v7'), vente('v7'))));

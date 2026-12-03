@@ -103,6 +103,7 @@ jobs:
                   dels = (v3.get('del') or {}).get(c) or {}
                   fiches = liste((v3.get('c') or {}).get(c))
                   d[c] = [x for x in fiches if isinstance(x, dict) and not (x.get('_id') in dels and nb(dels[x.get('_id')]) >= nb(x.get('_u')))]
+                  d[c].sort(key=lambda x: (str(x.get('date') or ''), str(x.get('heure') or ''), str(x.get('_id') or '')))
                   total += len(d[c])
               vus, aud = set(), []
               for a in liste(d.get('audit')) + liste(v3.get('audit')):
