@@ -39,7 +39,7 @@ try {
   verifier('le client voit « en attente »', true);
 
   /* 3. Gestion Pro : compte de l'équipe créé, e-mail confirmé (émulateur), paiement visible */
-  await g.evaluate(() => go('params')); await pause(1500);
+  await g.evaluate(() => { closeModal(); go('params'); }); await pause(1500);
   await g.fill('#payMail', 'golzipremier@gmail.com'); await g.fill('#payPwd', 'motdepasse-test');
   console.log('   fenêtre ouverte :', await g.evaluate(() => { const m = document.querySelector('.md'); return m ? m.textContent.slice(0, 120) : 'aucune'; }));
   await g.evaluate(() => payConnexion(true)); await pause(3000);
@@ -53,8 +53,8 @@ try {
 
   /* 4. Validation */
   await g.evaluate(() => payListe()); await pause(500);
-  await g.click('.md >> text=✓ Valider'); await pause(300);
-  await g.click('.md >> text=Valider'); await pause(2500);
+  await g.click('.md button:has-text("✓ Valider")'); await pause(400);
+  await g.click('.md .act button.p'); await pause(3000);
   const reg = await g.evaluate(() => DATA.reglements.map(r => [r.montant, r.idClient, !!r.waveDecl]));
   verifier('règlement de 4 000 F enregistré pour Awa', reg.length === 1 && reg[0][0] === 4000 && reg[0][1] === 'c1' && reg[0][2]);
   verifier('solde d\'Awa : 6 000 F', await g.evaluate(() => creditOf('c1')) === 6000);
@@ -70,7 +70,7 @@ try {
   await c.reload(); await pause(1500);
   await c.fill('#mt', '1000'); await c.click('#paye'); await c.waitForSelector('.ok-msg', { timeout: 20000 }); await pause(2000);
   await g.evaluate(() => { closeModal(); payListe(); }); await pause(500);
-  await g.click('.md >> text=Refuser'); await g.click('.md >> text=Enregistrer'); await pause(2000);
+  await g.click('.md button:has-text("Refuser")'); await pause(300); await g.click('.md .act button.p'); await pause(2500);
   await c.waitForSelector('.st.refuse', { timeout: 15000 });
   verifier('le client voit le refus et son motif', (await c.textContent('#decList')).includes('introuvable'));
   verifier('aucun règlement ajouté pour le refus', await g.evaluate(() => DATA.reglements.length) === 1);
